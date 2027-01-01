@@ -19,13 +19,5 @@ public static class AppPaths
         }
     }
 
-    public static string SampleUsersFilePath => Path.Combine(ApplicationDirectory, "samples", "users.txt.example");
-
-    public static void EnsureUsersFile()
-    {
-        if (!File.Exists(UsersFilePath))
-        {
-            throw new FileNotFoundException("Сначала создайте профиль администратора или перенесите users.txt.", UsersFilePath);
-        }
-    }
+    public static string DatabasePath => Path.Combine(Path.GetDirectoryName(UsersFilePath)!, "profile.db");
 }

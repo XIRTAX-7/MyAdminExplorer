@@ -40,7 +40,7 @@ public partial class AccountEditor : UserControl
         Login.IsReadOnly = item != null;
         Login.Text = user.Login;
         Secret.Clear();
-        PasswordHint.Text = item == null ? "Пароль от 8 символов" : "Новый пароль (необязательно)";
+        PasswordHint.Text = SecurityPresentation.PasswordHint(item, user.IsAdmin);
         Admin.IsChecked = user.IsAdmin;
         Parity.SelectedIndex = user.Parity;
         Start.SelectedDate = user.From;
@@ -71,6 +71,7 @@ public partial class AccountEditor : UserControl
     private void RoleChanged(object sender, RoutedEventArgs e)
     {
         var admin = Admin.IsChecked == true;
+        PasswordHint.Text = SecurityPresentation.PasswordHint(_original, admin);
         Restrictions.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
         Warning.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
     }

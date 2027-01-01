@@ -13,6 +13,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <Compile Include="../Shared/PreviewData.cs" Link="PreviewData.cs" />
+    <Compile Include="../Shared/SecurityPresentation.cs" Link="SecurityPresentation.cs" />
     <ProjectReference Include="../SentinelPath.Core/SentinelPath.Core.csproj" />
   </ItemGroup>
 </Project>

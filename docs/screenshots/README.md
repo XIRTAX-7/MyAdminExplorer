@@ -11,6 +11,7 @@
 | ![Пользователи Avalonia](avalonia-users.png) | ![Пользователи WPF](wpf-users.png) |
 | ![Доступ Avalonia](avalonia-access.png) | ![Доступ WPF](wpf-access.png) |
 | ![Пароль Avalonia](avalonia-password.png) | ![Пароль WPF](wpf-password.png) |
+| ![Безопасность Avalonia](avalonia-security.png) | ![Безопасность WPF](wpf-security.png) |
 
 ## Linux x64
 

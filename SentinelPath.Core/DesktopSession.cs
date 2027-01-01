@@ -1,28 +1,39 @@
+using System.Security.Cryptography;
 using MyAdminExplorer.Infrastructure;
 using MyAdminExplorer.Models;
 using MyAdminExplorer.Services;
+using SentinelPath.Core.Security;
+using SentinelPath.Core.Storage;
 
 namespace SentinelPath.Core;
 
-public sealed class DesktopSession
+public sealed partial class DesktopSession
 {
     private readonly string _file;
-    private readonly FileUserRepository _repository;
+    private readonly string _legacy;
+    private readonly IProfileKeys _keys;
     private readonly CompositePasswordHasher _hasher = new();
     private readonly AccessPolicyService _policy = new();
-    private readonly AuthService _auth;
     private volatile User _current;
+    private ECDsa _signer;
+    private byte[] _secret;
+    private byte[] _key;
+    private ProfileStore Store => new(_file, _key);
 
-    public DesktopSession() : this(AppPaths.UsersFilePath) { }
+    public DesktopSession() : this(AppPaths.DatabasePath) { }
 
-    public DesktopSession(string file)
+    public DesktopSession(string file) : this(file, new ProfileKeys(file)) { }
+
+    internal DesktopSession(string file, IProfileKeys keys)
     {
         _file = Path.GetFullPath(file);
-        _repository = new FileUserRepository(_file);
-        _auth = new AuthService(_repository, _policy, _hasher);
+        _legacy = Path.Combine(Path.GetDirectoryName(_file)!, "users.txt");
+        _keys = keys;
     }
 
-    public bool NeedsSetup => !File.Exists(_file);
+    public bool NeedsSetup => !File.Exists(_file) && !File.Exists(_legacy);
+    public bool NeedsMigration => !File.Exists(_file) && File.Exists(_legacy);
+    public string MigrationWarning { get; private set; } = "";
     public string Login => _current?.Login ?? "";
     public bool IsAdmin => _current?.Role == 1;
 
@@ -32,37 +43,84 @@ public sealed class DesktopSession
         using var lease = AcquireWriter();
         if (setup != NeedsSetup)
             throw new InvalidOperationException("Профиль изменился. Перезапустите приложение.");
-        if (setup)
-        {
-            var admin = new Account(login, true, new DateTime(2000, 1, 1),
-                new DateTime(9999, 12, 30), 0, 24, 0, []);
-            var user = admin.ToUser(Hash(password));
-            _repository.SaveAll([user]);
-            _current = user;
-            return;
-        }
 
-        var result = _auth.Authenticate(login, password);
-        if (!result.Success)
-            throw new UnauthorizedAccessException(result.ErrorMessage);
-        _current = result.User;
+        try
+        {
+            _secret = _keys.Read();
+            if (_secret == null)
+            {
+                if (File.Exists(_file))
+                    throw new InvalidDataException("Нет системного ключа существующего профиля.");
+                Initialize(login, password, setup);
+                return;
+            }
+
+            _key = ProfileSeal.DatabaseKey(_secret);
+            if (!File.Exists(_file))
+                RecoverPending();
+            var users = Verified(Store);
+            var user = Find(users, login);
+            var result = new AuthService(_policy, _hasher).Authenticate(user, password);
+            if (!result.Success)
+            {
+                Store.Log(new(DateTimeOffset.UtcNow, user?.Login ?? "—", "Отказ во входе", ""));
+                throw new UnauthorizedAccessException(result.ErrorMessage);
+            }
+            if (user.Role == 1)
+                _signer = ProfileSeal.Unlock(user, password, _secret);
+            var entry = new AuditEntry(DateTimeOffset.UtcNow, user.Login, "Вход", "");
+            if (_hasher.ShouldUpgrade(user.Password))
+            {
+                user.Password = _hasher.Hash(password);
+                if (user.Role == 1) ProfileSeal.Sign(users, _signer);
+                Store.SaveAll(users, entry);
+            }
+            else Store.Log(entry);
+            _current = user;
+            WarnIfLegacyRemains();
+        }
+        catch
+        {
+            SignOut();
+            throw;
+        }
     }
 
-    public void SignOut() => _current = null;
+    private readonly Lock _sessionLock = new();
+
+    public void SignOut()
+    {
+        lock (_sessionLock) ClearSession();
+    }
+
+    private void ClearSession()
+    {
+        _current = null;
+        _signer?.Dispose();
+        _signer = null;
+        CryptographicOperations.ZeroMemory(_key);
+        CryptographicOperations.ZeroMemory(_secret);
+        _secret = _key = null;
+        MigrationWarning = "";
+    }
 
     public void ChangePassword(string current, string password)
     {
         using var lease = AcquireWriter();
-        var user = RequireUser(_current);
+        var users = ActiveUsers(_current, out var user);
         if (!_hasher.Verify(current, user.Password))
             throw new UnauthorizedAccessException("Текущий пароль неверен.");
         user.Password = Hash(password);
-        _repository.UpdatePassword(user.Login, user.Password, user.Role, user);
+        if (user.Role == 1)
+        {
+            user.AdminEnvelope = ProfileSeal.Protect(_signer, password);
+            ProfileSeal.Sign(users, _signer);
+        }
+        Store.SaveAll(users, Event("Смена пароля", user.Login));
         _current = user;
     }
 
-    public IReadOnlyList<Account> Users() =>
-        AdminUsers().Select(Account.FromUser).ToArray();
+    public IReadOnlyList<Account> Users() => AdminUsers().Select(Account.FromUser).ToArray();
 
     public void Save(Account account, string password, bool create)
     {
@@ -74,13 +132,16 @@ public sealed class DesktopSession
         if (!create && index < 0)
             throw new ArgumentException("Пользователь уже удалён. Обновите список.");
 
-        var hash = !create && string.IsNullOrEmpty(password) ? users[index].Password : Hash(password);
-        var user = account.ToUser(hash);
-        if (create)
-            users.Add(user);
-        else
-            users[index] = user;
-        _repository.SaveAll(users);
+        var keepPassword = !create && string.IsNullOrEmpty(password);
+        if (account.IsAdmin && keepPassword && users[index].Role != 1)
+            throw new ArgumentException("Для назначения администратора задайте новый пароль.");
+        var user = account.ToUser(keepPassword ? users[index].Password : Hash(password));
+        if (account.IsAdmin)
+            user.AdminEnvelope = keepPassword ? users[index].AdminEnvelope : ProfileSeal.Protect(_signer, password);
+        if (create) users.Add(user);
+        else users[index] = user;
+        ProfileSeal.Sign(users, _signer);
+        Store.SaveAll(users, Event(create ? "Создание пользователя" : "Изменение пользователя", user.Login));
     }
 
     public void Delete(string login)
@@ -91,7 +152,8 @@ public sealed class DesktopSession
         if (index < 0)
             throw new ArgumentException("Пользователь не найден.");
         users.RemoveAt(index);
-        _repository.SaveAll(users);
+        ProfileSeal.Sign(users, _signer);
+        Store.SaveAll(users, Event("Удаление пользователя", login));
     }
 
     public Task<IReadOnlyList<Entry>> BrowseAsync(string path, CancellationToken cancellationToken = default)
@@ -99,7 +161,8 @@ public sealed class DesktopSession
         var session = _current;
         return Task.Run(() =>
         {
-            var user = RequireUser(session);
+            User user;
+            lock (_sessionLock) ActiveUsers(session, out user);
             var entries = DirectoryBrowser.List(path, user.Role == 1 ? [] : user.ForbiddenList, cancellationToken);
             if (_current != session)
                 throw new UnauthorizedAccessException("Сеанс завершён.");
@@ -109,19 +172,34 @@ public sealed class DesktopSession
 
     private List<User> AdminUsers()
     {
-        if (RequireUser(_current).Role != 1)
+        var users = ActiveUsers(_current, out var user);
+        if (user.Role != 1 || _signer == null)
             throw new UnauthorizedAccessException("Требуются права администратора.");
-        return _repository.LoadAll().ToList();
+        return users;
     }
 
-    private User RequireUser(User session)
+    private List<User> ActiveUsers(User session, out User user)
     {
-        var user = session == null ? null : _repository.FindByLogin(session.Login);
-        if (user == null || user.Password != session.Password || user.Role != session.Role ||
+        if (session == null) throw new UnauthorizedAccessException("Войдите в профиль.");
+        var users = Verified(Store);
+        user = Find(users, session.Login);
+        if (user == null || session != _current || user.Password != session.Password || user.Role != session.Role ||
             _policy.Evaluate(user, TimeProvider.System.GetLocalNow().DateTime) != AccessResult.Allowed)
             throw new UnauthorizedAccessException("Доступ к сеансу закрыт. Войдите заново.");
-        return user;
+        return users;
     }
+
+    private List<User> Verified(ProfileStore store)
+    {
+        var users = store.LoadAll().ToList();
+        ProfileSeal.Verify(users, _secret);
+        return users;
+    }
+
+    private static User Find(IEnumerable<User> users, string login) =>
+        users.FirstOrDefault(u => string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase));
+
+    private AuditEntry Event(string action, string target) => new(DateTimeOffset.UtcNow, Login, action, target);
 
     private int FindOther(List<User> users, string login)
     {

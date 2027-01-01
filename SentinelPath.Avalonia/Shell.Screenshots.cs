@@ -32,6 +32,8 @@ internal sealed partial class Shell
         await Save("access");
         ChangePassword();
         await Save("password");
+        Security();
+        await Save("security");
         Close();
     }
 }

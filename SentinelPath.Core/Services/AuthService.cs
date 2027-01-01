@@ -16,65 +16,26 @@ public class AuthResult
         new() { Success = true, User = user, AccessResult = AccessResult.Allowed };
 }
 
-public class AuthService
+public sealed class AuthService(AccessPolicyService policy, CompositePasswordHasher hasher, TimeProvider clock = null)
 {
     private const string InvalidCredentials = "Неверный логин или пароль.";
-    private readonly FileUserRepository _repository;
-    private readonly AccessPolicyService _accessPolicy;
-    private readonly CompositePasswordHasher _passwordHasher;
-    private readonly TimeProvider _clock;
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
-    public AuthService()
-        : this(new FileUserRepository(), new AccessPolicyService(), new CompositePasswordHasher())
+    public AuthResult Authenticate(User user, string password)
     {
-    }
-
-    public AuthService(FileUserRepository repository, AccessPolicyService accessPolicy,
-        CompositePasswordHasher passwordHasher, TimeProvider clock = null)
-    {
-        _repository = repository;
-        _accessPolicy = accessPolicy;
-        _passwordHasher = passwordHasher;
-        _clock = clock ?? TimeProvider.System;
-    }
-
-    public AuthResult Authenticate(string login, string password)
-    {
-        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(password))
+        if (user == null || string.IsNullOrWhiteSpace(user.Login) ||
+            string.IsNullOrEmpty(password) || !hasher.Verify(password, user.Password))
         {
             return AuthResult.Failed(InvalidCredentials);
         }
 
-        var user = _repository.FindByLogin(login);
-        if (user == null || !_passwordHasher.Verify(password, user.Password))
-        {
-            return AuthResult.Failed(InvalidCredentials);
-        }
-
-        var access = _accessPolicy.Evaluate(user, _clock.GetLocalNow().DateTime);
-        if (access != AccessResult.Allowed)
-        {
-            return new AuthResult
+        var access = policy.Evaluate(user, _clock.GetLocalNow().DateTime);
+        return access == AccessResult.Allowed
+            ? AuthResult.Succeeded(user)
+            : new AuthResult
             {
                 AccessResult = access,
-                ErrorMessage = _accessPolicy.GetDeniedMessage(user, access)
+                ErrorMessage = policy.GetDeniedMessage(user, access)
             };
-        }
-
-        if (_passwordHasher.ShouldUpgrade(user.Password))
-        {
-            ChangePassword(user, password);
-        }
-
-        return AuthResult.Succeeded(user);
     }
-
-    public void ChangePassword(User user, string newPassword)
-    {
-        var hash = HashPassword(newPassword);
-        _repository.UpdatePassword(user.Login, hash, user.Role, user);
-        user.Password = hash;
-    }
-
-    public string HashPassword(string password) => _passwordHasher.Hash(password);
 }

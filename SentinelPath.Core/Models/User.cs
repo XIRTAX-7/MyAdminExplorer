@@ -4,6 +4,8 @@ public class User
 {
     public string Login { get; set; }
     public string Password { get; set; }
+    public string Signature { get; set; } = "";
+    public string AdminEnvelope { get; set; } = "";
     public byte Role { get; set; }
     public bool Even { get; set; }
     public bool EveryDay { get; set; }

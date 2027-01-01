@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,7 +22,7 @@ internal static class Program
         var directory = Directory.CreateTempSubdirectory("sentinel-wpf-");
         try
         {
-            var session = new DesktopSession(Path.Combine(directory.FullName, "users.txt"));
+            var session = new DesktopSession(Path.Combine(directory.FullName, "profile.db"), new TestProfileKeys());
             var window = new MainWindow(session, false);
             Verify(window, session);
             window.Close();
@@ -68,11 +69,16 @@ internal static class Program
             "Контраст и размеры кнопки выхода в уменьшенном окне");
         Click(logout);
         Check(session.Login == "" && users.Rows.Items.Count == 0, "Завершение сеанса и очистка списка");
+        window.Login.Text = "owner";
+        window.Secret.Password = password;
+        Click(window.Submit);
+        VerifySecurity(window, session, password);
 
         window.Login.Text = "reader";
         window.Secret.Password = password;
         Click(window.Submit);
         Check(session.Login == "reader" && window.AccountsTab.Visibility == Visibility.Collapsed, "Права пользователя");
+        Check(window.SecurityTab.Visibility == Visibility.Collapsed, "Журнал скрыт от пользователя");
         Click(window.PasswordTab);
         window.Current.Password = password;
         password = Guid.NewGuid().ToString();
@@ -84,6 +90,25 @@ internal static class Program
         Click(window.Submit);
         Check(session.Login == "reader", "Вход после смены пароля");
         Click(logout);
+    }
+
+    private static void VerifySecurity(MainWindow window, DesktopSession session, string password)
+    {
+        Click(window.SecurityTab);
+        var security = window.SecurityPane;
+        Check(security.Events.Items.Count > 0 && security.Copies.Items.Count == 0, "Журнал нового профиля");
+        Click(security.CreateButton);
+        Check(security.Copies.SelectedItem is string copy && session.Backups().Contains(copy), "Выбор новой копии");
+        Click(security.RestoreButton);
+        security.Secret.Password = password;
+        Click(security.CancelButton);
+        Check(session.IsAdmin && security.Secret.Password.Length == 0, "Отмена восстановления очищает пароль");
+        Click(security.RestoreButton);
+        Check(security.Confirmation.Visibility == Visibility.Visible && session.IsAdmin, "Подтверждение восстановления");
+        security.Secret.Password = password;
+        Click(security.ConfirmButton);
+        Check(session.Login == "" && window.LoginPane.Visibility == Visibility.Visible && security.Events.Items.Count == 0 &&
+            security.Copies.Items.Count == 0 && security.Secret.Password.Length == 0, "Восстановление очищает данные");
     }
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

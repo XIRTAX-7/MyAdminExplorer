@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="SentinelPath.WpfChecks" />
     <Compile Include="../Shared/PreviewData.cs" Link="PreviewData.cs" />
+    <Compile Include="../Shared/SecurityPresentation.cs" Link="SecurityPresentation.cs" />
     <ProjectReference Include="..\SentinelPath.Core\SentinelPath.Core.csproj" />
   </ItemGroup>
 </Project>

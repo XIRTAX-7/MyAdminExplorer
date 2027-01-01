@@ -31,6 +31,9 @@ public partial class MainWindow
             Capture(window.Surface, directory, "access");
             window.ShowPane(window.PasswordPane, window.PasswordTab);
             Capture(window.Surface, directory, "password");
+            window.ShowPane(window.SecurityPane, window.SecurityTab);
+            window.SecurityPane.Fill(SecurityPresentation.SampleBackups, SecurityPresentation.SampleAudit());
+            Capture(window.Surface, directory, "security");
         }
 
         private static void Capture(FrameworkElement surface, string directory, string page)

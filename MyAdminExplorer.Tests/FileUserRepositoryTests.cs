@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.Linq;
 using FluentAssertions;
-using MyAdminExplorer.Models;
 using MyAdminExplorer.Services;
 using Xunit;
 
@@ -64,31 +62,26 @@ namespace MyAdminExplorer.Tests
         }
 
         [Fact]
-        public void SaveAll_RoundTripsUsers()
+        public void LoadAll_ReadsLegacyDatesAndKeepsSourceIntact()
         {
-            var repository = new FileUserRepository(_tempFile);
-            var users = new[]
-            {
-                new User
-                {
-                    Login = "alice",
-                    Password = "pbkdf2:100000$c2FsdA==$aGFzaA==",
-                    Role = 0,
-                    Even = false,
-                    From = new DateTime(2024, 1, 1),
-                    To = new DateTime(2024, 12, 31),
-                    FromTime = 0,
-                    ToTime = 24,
-                    ForbiddenList = { "Windows" }
-                }
-            };
+            const string line = "demo|hash|0|true|06/01/2024 00:00:00|06/30/2024|0|24|Архив?Windows";
+            File.WriteAllText(_tempFile, line, System.Text.Encoding.UTF8);
+            var original = File.ReadAllBytes(_tempFile);
 
-            repository.SaveAll(users);
-            var loaded = repository.LoadAll();
+            var user = Assert.Single(new FileUserRepository(_tempFile).LoadAll());
 
-            loaded.Should().ContainSingle();
-            loaded[0].Login.Should().Be("alice");
-            loaded[0].ForbiddenList.Should().Equal("Windows");
+            user.From.Should().Be(new DateTime(2024, 6, 1));
+            user.To.Should().Be(new DateTime(2024, 6, 30));
+            user.ForbiddenList.Should().Equal("Архив", "Windows");
+            File.ReadAllBytes(_tempFile).Should().Equal(original);
+        }
+
+        [Fact]
+        public void LoadAll_RejectsInvalidUtf8EvenAfterBom()
+        {
+            File.WriteAllBytes(_tempFile, [0xEF, 0xBB, 0xBF, 0xFF]);
+            Assert.Throws<InvalidDataException>(() => new FileUserRepository(_tempFile).LoadAll())
+                .InnerException.Should().BeOfType<System.Text.DecoderFallbackException>();
         }
     }
 }

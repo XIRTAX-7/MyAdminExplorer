@@ -9,4 +9,5 @@
   <ItemGroup>
     <ProjectReference Include="../MyAdminExplorer/MyAdminExplorer.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/TestProfileKeys.cs" /></ItemGroup>
 </Project>

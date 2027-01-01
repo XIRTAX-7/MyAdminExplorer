@@ -15,6 +15,7 @@ namespace SentinelPath.Wpf;
 public partial class MainWindow : Window
 {
     private readonly DesktopSession _session;
+    private bool _migration;
     private CancellationTokenSource? _request;
     private IReadOnlyList<Entry> _entries = [];
     private string _folder = "";
@@ -25,14 +26,16 @@ public partial class MainWindow : Window
     {
         _session = session;
         InitializeComponent();
-        AccountsPane.Notice += (message, error) =>
-        {
-            Notice.Foreground = error ? Brushes.Firebrick : (Brush)FindResource("Accent");
-            Notice.Text = message;
-        };
-        ShowLogin(!preview && session.NeedsSetup);
+        AccountsPane.Notice += ShowNotice;
+        SecurityPane.Notice += ShowNotice;
+        SecurityPane.Restored += () => ShowLogin(false);
+        ShowLogin(!preview && session.NeedsSetup, !preview && session.NeedsMigration);
         Loaded += (_, _) => Login.Focus();
-        Closed += (_, _) => _request?.Cancel();
+        Closed += (_, _) =>
+        {
+            _request?.Cancel();
+            _session.SignOut();
+        };
     }
 
     private void ShowPane(FrameworkElement pane, Button? selected)
@@ -43,6 +46,7 @@ public partial class MainWindow : Window
         NewPassword.Clear();
         ConfirmPassword.Clear();
         AccountsPane.Clear();
+        SecurityPane.Clear();
         _entries = [];
         Search.Clear();
         Files.ItemsSource = null;
@@ -50,18 +54,18 @@ public partial class MainWindow : Window
         _folder = "";
 
 
-        foreach (var view in new FrameworkElement[] { LoginPane, ExplorerPane, AccountsPane, PasswordPane })
+        foreach (var view in new FrameworkElement[] { LoginPane, ExplorerPane, AccountsPane, PasswordPane, SecurityPane })
         {
             view.Visibility = pane == view ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var tab in new[] { ExplorerTab, AccountsTab, PasswordTab })
+        foreach (var tab in new[] { ExplorerTab, AccountsTab, PasswordTab, SecurityTab })
         {
             tab.Tag = tab == selected ? "Active" : null;
         }
     }
 
-    private void ShowLogin(bool setup)
+    private void ShowLogin(bool setup, bool migration = false)
     {
         ShowPane(LoginPane, null);
         Identity.Text = "";
@@ -69,11 +73,13 @@ public partial class MainWindow : Window
         Rail.Width = new GridLength(47d / 53, GridUnitType.Star);
         Navigation.Visibility = Visibility.Collapsed;
         Welcome.Visibility = Visibility.Visible;
-        LoginTitle.Text = setup ? "Первый запуск" : "Вход в систему";
-        LoginHint.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
+        _migration = migration;
+        LoginHint.Text = migration ? SecurityPresentation.Migration : "Создайте учётную запись администратора.";
+        LoginTitle.Text = migration ? "Перенос профиля" : setup ? "Первый запуск" : "Вход в систему";
+        LoginHint.Visibility = setup || migration ? Visibility.Visible : Visibility.Collapsed;
         SecretLabel.Text = setup ? "Пароль от 8 символов" : "Пароль";
         Confirmation.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
-        Submit.Content = setup ? "Создать администратора" : "Войти";
+        Submit.Content = migration ? "Войти и перенести" : setup ? "Создать администратора" : "Войти";
         Login.Clear();
         Login.Focus();
     }
@@ -84,7 +90,7 @@ public partial class MainWindow : Window
         Initial.Text = System.Globalization.StringInfo.GetNextTextElement(login).ToUpperInvariant();
         Welcome.Visibility = Visibility.Collapsed;
         Navigation.Visibility = Visibility.Visible;
-        AccountsTab.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+        SecurityTab.Visibility = AccountsTab.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
         Identity.Text = login;
         Role.Text = admin ? "Администратор" : "Пользователь";
     }
@@ -94,9 +100,10 @@ public partial class MainWindow : Window
         try
         {
             var setup = _session.NeedsSetup;
-            if (setup != (Confirmation.Visibility == Visibility.Visible))
+            var migration = _session.NeedsMigration;
+            if (_migration != migration || setup != (Confirmation.Visibility == Visibility.Visible))
             {
-                ShowLogin(setup);
+                ShowLogin(setup, migration);
                 throw new InvalidOperationException("Список пользователей изменился. Введите данные заново.");
             }
 
@@ -112,6 +119,10 @@ public partial class MainWindow : Window
             Login.Clear();
             ShowPane(ExplorerPane, ExplorerTab);
             await BrowseAsync("");
+            if (_session.MigrationWarning.Length > 0 && Navigation.IsVisible)
+            {
+                ShowNotice(_session.MigrationWarning, true);
+            }
         }
         catch (Exception error)
         {
@@ -124,7 +135,7 @@ public partial class MainWindow : Window
     private void SignOut(object sender, RoutedEventArgs e)
     {
         _session.SignOut();
-        ShowLogin(_session.NeedsSetup);
+        ShowLogin(_session.NeedsSetup, _session.NeedsMigration);
     }
 
     private void OpenPassword(object sender, RoutedEventArgs e)
@@ -155,6 +166,12 @@ public partial class MainWindow : Window
             NewPassword.Clear();
             ConfirmPassword.Clear();
         }
+    }
+
+    private void OpenSecurity(object sender, RoutedEventArgs e)
+    {
+        ShowPane(SecurityPane, SecurityTab);
+        SecurityPane.Open(_session);
     }
 
     private void OpenUsers(object sender, RoutedEventArgs e)
@@ -273,15 +290,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Error(Exception error)
-    {
-        Notice.Foreground = Brushes.Firebrick;
-        Notice.Text = error.Message;
-    }
+    private void Error(Exception error) => ShowNotice(error.Message, true);
 
-    private void Success(string message)
+    private void Success(string message) => ShowNotice(message, false);
+
+    private void ShowNotice(string message, bool error)
     {
-        Notice.Foreground = (Brush)FindResource("Accent");
+        Notice.Foreground = error ? Brushes.Firebrick : (Brush)FindResource("Accent");
         Notice.Text = message;
     }
 

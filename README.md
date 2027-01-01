@@ -9,7 +9,7 @@
 
 Локальный проводник для Windows и Linux. Администратор задаёт, кому и когда можно просматривать каталоги, и скрывает выбранные папки. Пользователь видит список файлов и их размеры. Сервер, облачная учётная запись и отдельная установка .NET не требуются.
 
-**[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](docs/wiki/Home.md) · [Переход с 2.x](docs/wiki/Migration.md) · [Все экраны](docs/screenshots/README.md)**
+**[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](docs/wiki/Home.md) · [Переход с 2.x и 3.x](docs/wiki/Migration.md) · [Все экраны](docs/screenshots/README.md)**
 
 ![Проводник Avalonia с поиском по текущей папке](docs/screenshots/avalonia-explorer.png)
 
@@ -23,7 +23,7 @@
 | Windows x64 | Avalonia | [SentinelPath-Avalonia-win-x64.zip](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SentinelPath-Avalonia-win-x64.zip) |
 | Linux x64 | Avalonia | [SentinelPath-Avalonia-linux-x64.tar.gz](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SentinelPath-Avalonia-linux-x64.tar.gz) |
 
-В Windows обе версии читают один профиль. В Linux требуется графическая среда. Сверьте [SHA-256](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SHA256SUMS.txt) и распакуйте весь архив. [Команды установки](docs/wiki/Installation.md).
+В Windows обе версии читают один профиль. В Linux нужны графическая среда, `libsecret-tools` и разблокированная связка Secret Service. Сверьте [SHA-256](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SHA256SUMS.txt) и распакуйте весь архив. [Команды установки](docs/wiki/Installation.md).
 
 ## Первые пять минут
 
@@ -36,7 +36,17 @@
 | --- | --- |
 | ![Пользователи WPF](docs/screenshots/wpf-users.png) | ![Расписание Avalonia](docs/screenshots/avalonia-access.png) |
 
-**Границы доступа.** Программа работает в режиме просмотра списка файлов. Ограничения применяются только внутри SentinelPath. Системный проводник и другие программы сохраняют права пользователя ОС. Владелец профиля может изменить `users.txt`. Для изоляции пользователей применяйте системные учётные записи и разрешения файловой системы.
+## Профиль и восстановление
+
+Оба клиента используют SQLite с SQLCipher и проверяют цифровую подпись ролей, расписаний и запретов. Ключ базы хранится отдельно через DPAPI в Windows или Secret Service в Linux. Пароли хешируются с Argon2id.
+
+При обновлении проверьте подлинность `users.txt` и сохраните его защищённую копию. Войдите под прежним администратором. После переноса и проверки зашифрованной копии приложение удалит старый файл. Остальные администраторы станут обычными пользователями. Для повторного назначения задайте им новые пароли.
+
+В разделе [«Безопасность»](docs/wiki/Security.md) администратор может просмотреть журнал и восстановить профиль. Для расшифровки копии требуется исходный системный ключ.
+
+![Журнал и резервные копии WPF](docs/screenshots/wpf-security.png)
+
+**Границы доступа.** Программа работает в режиме просмотра списка файлов. Ограничения применяются только внутри SentinelPath. Системный проводник и другие программы сохраняют права пользователя ОС. Подпись не исключает возврат ранее подписанной базы. Для изоляции пользователей применяйте системные учётные записи и разрешения файловой системы.
 
 ## Разработка
 

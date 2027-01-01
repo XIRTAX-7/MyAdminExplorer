@@ -13,4 +13,5 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <ProjectReference Include="../SentinelPath.Avalonia/SentinelPath.Avalonia.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/TestProfileKeys.cs" /></ItemGroup>
 </Project>

@@ -27,6 +27,17 @@ jobs:
       - run: dotnet restore MyAdminExplorer.sln
       - run: dotnet build MyAdminExplorer.sln -c Release --no-restore
       - run: dotnet test MyAdminExplorer.Tests -c Release --no-build
+        if: runner.os == 'Windows'
+      - name: Проверка профиля и Secret Service
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libsecret-tools gnome-keyring dbus-x11
+          dbus-run-session -- bash -euc '
+            eval "$(openssl rand -hex 32 | gnome-keyring-daemon --unlock --components=secrets)"
+            export SENTINEL_TEST_KEYRING=1
+            dotnet test MyAdminExplorer.Tests -c Release --no-build
+          '
       - run: dotnet test SentinelPath.UiTests -c Release --no-build
       - name: Проверка сценариев WPF
         if: runner.os == 'Windows'
@@ -61,18 +72,18 @@ jobs:
         run: |
           $process = Start-Process "./output/$env:APP.exe" -ArgumentList '--screenshots', 'screens' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Ошибка запуска" }
-          Copy-Item LICENSE,README.md output/
+          Copy-Item LICENSE,SQLCipher-LICENSE.md,README.md output/
           Compress-Archive -Path output/* -DestinationPath "$env:ARCHIVE.zip"
       - name: Проверка Linux
         if: runner.os == 'Linux'
         run: |
           xvfb-run -a "./output/$APP" --screenshots screens
-          cp LICENSE README.md output/
+          cp LICENSE SQLCipher-LICENSE.md README.md output/
           tar -C output -czf "$ARCHIVE.tar.gz" .
       - name: Проверка снимков интерфейса
         shell: pwsh
         run: |
-          foreach ($page in 'login','users','explorer','access','password') {
+          foreach ($page in 'login','users','explorer','access','password','security') {
             $file = Get-Item ("screens/${{ matrix.ui }}-$page.png".ToLowerInvariant())
             if ($file.Length -lt 5000) { throw "Пустой снимок" }
           }

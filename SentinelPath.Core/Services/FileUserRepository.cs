@@ -1,19 +1,15 @@
 using System.Globalization;
 using System.Text;
-using MyAdminExplorer.Infrastructure;
 using MyAdminExplorer.Models;
 
 namespace MyAdminExplorer.Services;
 
-public class FileUserRepository
+// Только для чтения users.txt при первоначальном импорте.
+public sealed class FileUserRepository
 {
     private static readonly string[] DateFormats = ["yyyy-MM-dd", "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy"];
-    private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly UTF8Encoding Utf8 = new(true, true);
     private readonly string _filePath;
-
-    public FileUserRepository() : this(AppPaths.UsersFilePath)
-    {
-    }
 
     public FileUserRepository(string filePath)
     {
@@ -25,7 +21,7 @@ public class FileUserRepository
         try
         {
             using var file = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            using var reader = new StreamReader(file, Utf8);
+            using var reader = new StreamReader(file, Utf8, detectEncodingFromByteOrderMarks: false);
             var users = new List<User>();
             var logins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int number = 0;
@@ -63,74 +59,6 @@ public class FileUserRepository
         }
     }
 
-    public User FindByLogin(string login) => LoadAll().FirstOrDefault(user =>
-        string.Equals(user.Login, login, StringComparison.OrdinalIgnoreCase));
-
-    public void SaveAll(IEnumerable<User> users)
-    {
-        var directory = Path.GetDirectoryName(_filePath)!;
-        Directory.CreateDirectory(directory);
-        var temporary = Path.Combine(directory, Path.GetRandomFileName());
-        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-
-        var stream = new FileStream(temporary, options);
-        try
-        {
-            using (stream)
-            {
-                using (var writer = new StreamWriter(stream, Utf8, leaveOpen: true))
-                {
-                    WriteUsers(users, writer);
-                }
-
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporary, _filePath, overwrite: true);
-        }
-        catch
-        {
-            File.Delete(temporary);
-            throw;
-        }
-    }
-
-    private static void WriteUsers(IEnumerable<User> users, TextWriter writer)
-    {
-        var logins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var user in users)
-        {
-            if (!logins.Add(user.Login))
-            {
-                throw new InvalidDataException("Логины пользователей должны быть уникальными.");
-            }
-
-            writer.WriteLine(Serialize(user));
-        }
-
-        if (logins.Count == 0)
-        {
-            throw new InvalidDataException("Нельзя сохранить пустой список пользователей.");
-        }
-    }
-
-    public void UpdatePassword(string login, string passwordHash, byte role, User sourceUser = null)
-    {
-        var users = LoadAll();
-        var user = users.FirstOrDefault(item => string.Equals(item.Login, login, StringComparison.OrdinalIgnoreCase));
-        if (user == null || user.Role != role)
-        {
-            throw new InvalidOperationException("Учётная запись изменена или удалена. Войдите заново.");
-        }
-
-        user.Password = passwordHash;
-        SaveAll(users);
-    }
-
     public static User TryParseLine(string line)
     {
         var fields = line?.Split('|');
@@ -163,17 +91,4 @@ public class FileUserRepository
         !string.IsNullOrWhiteSpace(value) && !value.Contains('|') && !value.Any(char.IsControl);
 
     private static bool ValidLogin(string login) => ValidField(login) && !login.StartsWith('#');
-
-    public static string Serialize(User user)
-    {
-        if (!ValidLogin(user.Login) || !ValidField(user.Password) || user.Role > 1 ||
-            user.FromTime is < 0 or > 24 || user.ToTime is < 0 or > 24 ||
-            user.ForbiddenList?.Any(path => !ValidField(path) || path.Contains('?')) == true)
-        {
-            throw new InvalidDataException("Проверьте поля учётной записи и запрещённые пути.");
-        }
-
-        var forbidden = string.Join('?', user.ForbiddenList ?? []);
-        return FormattableString.Invariant($"{user.Login}|{user.Password}|{user.Role}|{user.Even}|{user.From:yyyy-MM-dd}|{user.To:yyyy-MM-dd}|{user.FromTime}|{user.ToTime}|{forbidden}|{user.EveryDay}");
-    }
 }

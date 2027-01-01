@@ -9,7 +9,8 @@ namespace MyAdminExplorer.Tests;
 public sealed class DesktopSessionTests : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("sentinel-test-");
-    private DesktopSession Session() => new(Path.Combine(_root.FullName, "data", "users.txt"));
+    private readonly TestProfileKeys _keys = new();
+    private DesktopSession Session() => new(Path.Combine(_root.FullName, "data", "profile.db"), _keys);
     private static Account Reader(params string[] denied) =>
         new("reader", false, DateTime.Today.AddDays(-2), DateTime.Today.AddDays(2), 0, 24, 0, denied);
 

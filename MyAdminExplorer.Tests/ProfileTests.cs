@@ -27,40 +27,18 @@ public class ProfileTests : IDisposable
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
             Environment.SpecialFolderOption.DoNotVerify);
+        AppPaths.DatabasePath.Should().Be(Path.Combine(local, "SentinelPath", "profile.db"));
         AppPaths.UsersFilePath.Should().Be(Path.Combine(local, "SentinelPath", "users.txt"));
     }
 
-    [Fact]
-    public void Repository_RoundTripsEveryDayAndIgnoresComments()
-    {
-        File.WriteAllText(_file, "# Комментарий\n\n" + Original);
-        var user = _repository.FindByLogin("demo");
-        user.EveryDay.Should().BeFalse();
-        user.EveryDay = true;
-
-        _repository.SaveAll([user]);
-
-        _repository.FindByLogin("demo").EveryDay.Should().BeTrue();
-        if (!OperatingSystem.IsWindows())
-        {
-            File.GetUnixFileMode(_file).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        }
-    }
-
     [Theory]
-    [InlineData("DEMO")]
-    [InlineData("bad|login")]
-    [InlineData("bad\nlogin")]
-    [InlineData("#comment")]
-    public void SaveAll_KeepsPreviousFileIfSecondRecordIsInvalid(string login)
+    [InlineData("", false)]
+    [InlineData("|True", true)]
+    [InlineData("|False", false)]
+    public void LoadAll_HandlesOptionalEveryDayAndIgnoresComments(string suffix, bool expected)
     {
-        var user = _repository.FindByLogin("demo");
-        user.EveryDay = true;
-        var other = new User { Login = login, Password = "hash" };
-
-        Assert.Throws<InvalidDataException>(() => _repository.SaveAll([user, other]));
-
-        File.ReadAllText(_file).Should().Be(Original);
+        File.WriteAllText(_file, "# Комментарий\n\n" + Original + suffix);
+        Assert.Single(_repository.LoadAll()).EveryDay.Should().Be(expected);
     }
 
     [Theory]
@@ -78,17 +56,6 @@ public class ProfileTests : IDisposable
     }
 
     [Fact]
-    public void UpdatePassword_DoesNotRecreateDeletedAccount()
-    {
-        var user = _repository.FindByLogin("demo");
-        File.Delete(_file);
-
-        Assert.Throws<InvalidOperationException>(() => _repository.UpdatePassword("demo", "new", 0, user));
-
-        File.Exists(_file).Should().BeFalse();
-    }
-
-    [Fact]
     public void Evaluate_AdminIgnoresExpiredWindowAndParity()
     {
         var user = new User { Role = 1, Even = false };
@@ -98,7 +65,7 @@ public class ProfileTests : IDisposable
     [Fact]
     public void Evaluate_EveryDaySkipsParityButHonorsInclusiveBoundaries()
     {
-        var user = _repository.FindByLogin("demo");
+        var user = Assert.Single(_repository.LoadAll());
         user.EveryDay = true;
         user.FromTime = 9;
         user.ToTime = 18;

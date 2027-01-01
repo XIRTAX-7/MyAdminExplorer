@@ -28,7 +28,7 @@ public sealed class InteractionTests : IDisposable
 
     public InteractionTests()
     {
-        _session = new DesktopSession(Path.Combine(_directory.FullName, "users.txt"));
+        _session = new DesktopSession(Path.Combine(_directory.FullName, "profile.db"), new TestProfileKeys());
         _window = new Shell(null, _session);
         _window.Show();
         _window.UpdateLayout();
@@ -127,6 +127,35 @@ public sealed class InteractionTests : IDisposable
         Assert.Empty(_session.Login);
         Assert.DoesNotContain(Buttons(), b => b.Classes.Contains("nav"));
         Assert.Equal("Войти", Primary().Content);
+    }
+
+    [AvaloniaFact]
+    public void BackupCreationRefreshesAuditAndRestoreRequiresConfirmationAndSignsOut()
+    {
+        var fields = _window.GetVisualDescendants().OfType<TextBox>().ToArray();
+        fields[0].Text = "owner";
+        fields[1].Text = fields[2].Text = "example-123";
+        Click(Primary());
+        Click(Buttons().Single(b => b.Classes.Contains("nav") &&
+            b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Безопасность")));
+        Assert.Empty(_window.GetVisualDescendants().OfType<ComboBox>());
+        Click(Primary());
+        var copies = Assert.Single(_window.GetVisualDescendants().OfType<ComboBox>());
+        Assert.Equal(Assert.Single(_session.Backups()), copies.SelectedItem);
+        Assert.Contains(_window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Создание копии");
+
+        Button Action(string text) => Buttons().Single(b => b.Content as string == text);
+        Click(Action("Восстановить…"));
+        Click(Action("Отмена"));
+        Assert.True(_session.IsAdmin);
+        Click(Action("Восстановить…"));
+        Assert.True(_session.IsAdmin);
+        var secret = Assert.Single(_window.GetVisualDescendants().OfType<TextBox>());
+        secret.Text = "example-123";
+        Click(Action("Восстановить и выйти"));
+        Assert.Empty(_session.Login);
+        Assert.Equal("Войти", Primary().Content);
+        Assert.DoesNotContain(Buttons(), b => b.Classes.Contains("nav"));
     }
 
     private IEnumerable<Button> Buttons() => _window.GetVisualDescendants().OfType<Button>();

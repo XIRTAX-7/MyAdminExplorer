@@ -248,3 +248,7 @@ ModelManifest.xml
 # FAKE - F# Make
 .fake/
 users.txt.lock
+users.txt
+profile.db*
+backups/
+*.dpapi

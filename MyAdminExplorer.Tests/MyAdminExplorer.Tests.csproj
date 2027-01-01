@@ -19,4 +19,5 @@
   <ItemGroup>
     <ProjectReference Include="..\SentinelPath.Core\SentinelPath.Core.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/TestProfileKeys.cs" /></ItemGroup>
 </Project>

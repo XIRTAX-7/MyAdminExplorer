@@ -1,75 +1,77 @@
 using System;
-using System.IO;
+using MyAdminExplorer.Models;
 using FluentAssertions;
 using MyAdminExplorer.Services;
 using Xunit;
 
 namespace MyAdminExplorer.Tests;
 
-public class AuthServiceTests : IDisposable
+public class AuthServiceTests
 {
     private const string Md5 = "21232f297a57a5a743894a0e4a801fc3";
     private const string LegacyPbkdf2 = "pbkdf2:100000$AAECAwQFBgcICQoLDA0ODw==$ZoIlU5lQdTU/jo9wkEC6Kp+rY4k6gyf5rDGIchlhZWQ=";
-    private readonly string _file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-    private readonly FileUserRepository _repository;
-    private readonly AuthService _auth;
-
-    public AuthServiceTests()
-    {
-        _repository = new FileUserRepository(_file);
-        _auth = new AuthService(_repository, new AccessPolicyService(), new CompositePasswordHasher(), new TestClock());
-    }
-
-    public void Dispose() => File.Delete(_file);
+    private readonly AuthService _auth = new(new AccessPolicyService(), new CompositePasswordHasher(), new TestClock());
 
     [Fact]
-    public void Authenticate_ReturnsFailure_ForUnknownUser()
+    public void Authenticate_ReturnsSameErrorForUnknownUserAndWrongPassword()
     {
-        var result = _auth.Authenticate("missing", "password");
+        var result = _auth.Authenticate(null, "password");
         result.Success.Should().BeFalse();
         result.AccessResult.Should().Be(AccessResult.DeniedWrongPassword);
+        result.ErrorMessage.Should().Be(_auth.Authenticate(CreateUser(Md5), "wrong").ErrorMessage);
     }
 
     [Theory]
     [InlineData(Md5, "admin")]
     [InlineData("md5:" + Md5, "admin")]
-    // Вектор получен старым конструктором Rfc2898DeriveBytes(string, byte[], int) с солью 00..0F.
     [InlineData(LegacyPbkdf2, "пароль")]
-    public void Authenticate_UpgradesLegacyHashesAndPreservesPolicy(string oldHash, string password)
+    public void Authenticate_VerifiesLegacyHashesWithoutModifyingAccount(string hash, string password)
     {
-        WriteUser(oldHash, true);
+        var user = CreateUser(hash);
 
-        var result = _auth.Authenticate("DEMO", password);
+        var result = _auth.Authenticate(user, password);
 
         result.Success.Should().BeTrue();
-        var saved = _repository.FindByLogin("demo");
-        saved.Password.Should().StartWith("pbkdf2:sha256$600000$");
-        saved.Password.Should().Be(result.User.Password);
-        saved.ForbiddenList.Should().Equal("Архив", "Windows");
-        saved.EveryDay.Should().BeFalse();
-        saved.From.Should().Be(new DateTime(2024, 6, 1));
-        _auth.Authenticate("demo", password).Success.Should().BeTrue();
-        _repository.FindByLogin("demo").Password.Should().Be(saved.Password);
+        result.User.Should().BeSameAs(user);
+        user.Password.Should().Be(hash);
+        user.ForbiddenList.Should().Equal("Архив", "Windows");
+    }
+
+    [Fact]
+    public void Authenticate_AcceptsCurrentHash()
+    {
+        var user = CreateUser(new CompositePasswordHasher().Hash("пароль"));
+        _auth.Authenticate(user, "пароль").Success.Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("admin", false, AccessResult.DeniedEvenDay)]
-    [InlineData("wrong", true, AccessResult.DeniedWrongPassword)]
-    public void Authenticate_DoesNotRewriteFileWhenDenied(string password, bool even, AccessResult expected)
+    [InlineData("admin", AccessResult.DeniedEvenDay)]
+    [InlineData("wrong", AccessResult.DeniedWrongPassword)]
+    [InlineData("", AccessResult.DeniedWrongPassword)]
+    [InlineData(null, AccessResult.DeniedWrongPassword)]
+    public void Authenticate_ChecksPasswordBeforeAccessPolicy(string password, AccessResult expected)
     {
-        WriteUser(Md5, even);
-        var original = File.ReadAllBytes(_file);
+        var user = CreateUser(Md5);
+        user.Even = false;
 
-        var result = _auth.Authenticate("demo", password);
+        var result = _auth.Authenticate(user, password);
 
         result.Success.Should().BeFalse();
         result.AccessResult.Should().Be(expected);
         result.User.Should().BeNull();
-        File.ReadAllBytes(_file).Should().Equal(original);
+        user.Password.Should().Be(Md5);
     }
 
-    private void WriteUser(string passwordHash, bool even) =>
-        File.WriteAllText(_file, $"demo|{passwordHash}|0|{even}|06/01/2024 00:00:00|06/30/2024 00:00:00|0|24|Архив?Windows");
+    private static User CreateUser(string hash) => new()
+    {
+        Login = "demo",
+        Password = hash,
+        Even = true,
+        From = new DateTime(2024, 6, 1),
+        To = new DateTime(2024, 6, 30),
+        ToTime = 24,
+        ForbiddenList = ["Архив", "Windows"]
+    };
 
     private sealed class TestClock : TimeProvider
     {

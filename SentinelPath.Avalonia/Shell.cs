@@ -33,6 +33,11 @@ internal sealed partial class Shell : Window
         _demo = output != null;
         if (output == null) _session = session ?? new DesktopSession();
         else Opened += async (_, _) => await CaptureAsync(output);
+        Closed += (_, _) =>
+        {
+            _loading?.Cancel();
+            _session?.SignOut();
+        };
         ShowLogin();
     }
 
@@ -66,7 +71,12 @@ internal sealed partial class Shell : Window
         Reset();
         _path = "";
         bool setup;
-        try { setup = !_demo && Session.NeedsSetup; }
+        bool migration;
+        try
+        {
+            setup = !_demo && Session.NeedsSetup;
+            migration = !_demo && Session.NeedsMigration;
+        }
         catch (Exception ex)
         {
             Content = Box(Stack(20, Label("Не удалось открыть хранилище", 24, Ink, true),
@@ -77,20 +87,28 @@ internal sealed partial class Shell : Window
         var login = new TextBox { InnerLeftContent = Leading(Person), PlaceholderText = "Введите логин" };
         var password = Password();
         var repeat = Password();
-        var submit = ActionButton(setup ? "Создать администратора" : "Войти", () => Guard(() =>
+        var submit = ActionButton(migration ? "Войти и перенести" : setup ? "Создать администратора" : "Войти", () => Guard(() =>
         {
+            if (migration != Session.NeedsMigration || setup != Session.NeedsSetup)
+            {
+                ShowLogin();
+                throw new InvalidOperationException("Список пользователей изменился. Введите данные заново.");
+            }
             if (setup && repeat.Text != password.Text)
                 throw new ArgumentException("Пароли не совпадают.");
             Session.SignIn(login.Text?.Trim() ?? "", password.Text ?? "", setup);
+            password.Text = repeat.Text = "";
             Navigate("");
+            if (Session.MigrationWarning.Length > 0) Notify(Session.MigrationWarning);
         }), "primary");
         submit.IsDefault = true;
         submit.HorizontalAlignment = HorizontalAlignment.Stretch;
         submit.HorizontalContentAlignment = HorizontalAlignment.Center;
 
         submit.Height = 46;
-        var heading = Label(setup ? "Первый запуск" : "Вход в систему", 27, Ink, true);
+        var heading = Label(migration ? "Перенос профиля" : setup ? "Первый запуск" : "Вход в систему", 27, Ink, true);
         var form = Stack(18, heading);
+        if (migration) form.Children.Add(Label(SecurityPresentation.Migration, 14, Muted));
         if (setup) form.Children.Add(Label("Создайте учётную запись администратора.", 14, Muted));
         form.Children.Add(Field("Логин", login));
         form.Children.Add(Field(setup ? "Пароль от 8 символов" : "Пароль", password));
@@ -134,6 +152,8 @@ internal sealed partial class Shell : Window
         var nav = Stack(6, Nav("Проводник", Folder, () => Navigate(_path), section == "files"));
         if (Administrator) nav.Children.Add(Nav("Пользователи", People, () => Accounts(), section == "users"));
         nav.Children.Add(Nav("Пароль", Key, ChangePassword, section == "password"));
+        if (Administrator) nav.Children.Add(Nav("Безопасность", "M12 2L3 5V11Q3 18 12 22Q21 18 21 11V5Z M8 11L11 14L16 9",
+            Security, section == "security"));
         var identity = Stack(4, CompactLabel(UserName, 15), Label(Administrator ? "Администратор" : "Пользователь", 12, Muted));
         var profile = GridOf("38,11,*", "*", Avatar(UserName), new Border(), identity);
         profile.Margin = new Thickness(7, 9);

@@ -112,8 +112,11 @@ internal sealed partial class Shell
                 Field("Окончание", to), new Border(), Field("До", end)),
             Field("Запрещённые папки", rules));
         var warning = Label("Администратор управляет пользователями и работает без ограничений по папкам и времени.", 14, Sea);
+        var passwordHint = Label("", 13, Ink, true);
         void UpdateRole()
         {
+            passwordHint.Text = SecurityPresentation.PasswordHint(user, admin.IsChecked == true);
+            Avalonia.Automation.AutomationProperties.SetName(password, passwordHint.Text);
             restrictions.IsVisible = admin.IsChecked != true;
             warning.IsVisible = !restrictions.IsVisible;
         }
@@ -121,7 +124,7 @@ internal sealed partial class Shell
         UpdateRole();
         var form = Stack(16,
             GridOf("*,18,*", "Auto", Field("Логин", login), new Border(),
-                Field(user == null ? "Пароль от 8 символов" : "Новый пароль (необязательно)", password)),
+                Stack(7, passwordHint, password)),
             admin, warning, restrictions);
         form.Margin = new Thickness(0, 0, 12, 0);
         var editor = GridOf("*", "*,18,Auto", new ScrollViewer { Content = form }, new Border(), buttons);
