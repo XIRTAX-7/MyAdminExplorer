@@ -1,62 +1,13 @@
-# Architecture decisions
+# Архитектурные решения
 
-## ADR-001: Stay on .NET Framework 4.8
+## Два клиента с общими правилами
 
-**Context:** The project started on .NET Framework 4.5.2 WPF.
+WPF сохраняет Windows-клиент. Avalonia даёт общий интерфейс Windows и Linux. Оба зависят от SentinelPath.Core без платформенных библиотек UI. Модель, проверка сеанса и обход каталогов тестируются на двух ОС. Для каждого варианта интерфейса CI запускает упаковываемый клиент с демонстрационными данными.
 
-**Decision:** Upgrade to 4.8 instead of migrating to .NET 8 now.
+## Локальный профиль
 
-**Rationale:**
-- Minimal friction for Windows desktop portfolio demo
-- PBKDF2 available via `Rfc2898DeriveBytes`
-- CI on `windows-latest` with MSBuild is straightforward
+Текстовое хранилище позволяет перенести данные 2.x без сервера. Формат подходит для небольших списков. При чтении загружается весь файл, отдельного журнала изменений нет. Ошибочная строка останавливает загрузку, чтобы следующее сохранение не затёрло повреждённую запись.
 
-**Consequences:** Modern SDK-style tooling is used only for tests; main app remains classic csproj.
+## Граница приложения
 
----
-
-## ADR-002: PBKDF2 with MD5 migration
-
-**Context:** Original app stored MD5 hashes without salt.
-
-**Decision:** Store new hashes as PBKDF2; verify MD5 for legacy rows; upgrade on login.
-
-**Rationale:** Improves security without breaking existing `users.txt` files.
-
----
-
-## ADR-003: Remove Syncfusion and Xamarin.Forms
-
-**Context:** Syncfusion DLLs were referenced but barely used; Xamarin.Forms was a dead dependency blocking restore.
-
-**Decision:** Remove commercial UI dependencies; use standard WPF DataGrid and LINQ.
-
-**Rationale:** Repository must build on any machine without proprietary packages.
-
----
-
-## ADR-004: Lightweight MVVM
-
-**Context:** Full MVVM for eight windows would be high cost for a portfolio refactor.
-
-**Decision:** Introduce ViewModels for login and user management only; keep other windows as thin code-behind calling services.
-
-**Rationale:** Demonstrates pattern without over-engineering.
-
----
-
-## ADR-005: File-based user store
-
-**Context:** No database in original design.
-
-**Decision:** Keep `users.txt` with a dedicated repository.
-
-**Rationale:** Matches original scope; easy to inspect and test.
-
----
-
-## ADR-006: MIT license
-
-**Context:** Project was GPL-3.0.
-
-**Decision:** Relicense to MIT for portfolio-friendly reuse.
+Проводник перечисляет имена и размеры. Запуск внешних программ и переходы по ссылкам исключены. Пользователь ОС контролирует данные профиля и часы, поэтому принудительное разграничение доступа к содержимому диска остаётся задачей ОС.

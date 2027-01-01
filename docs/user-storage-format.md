@@ -1,53 +1,22 @@
-# User storage format
+# Профиль users.txt
 
-Users are stored in a plain-text file `users.txt` next to the executable.
-
-On first launch the app copies `samples/users.txt.example` if `users.txt` is missing.
-
-## Line format
-
-Each non-empty line represents one user:
+[Расположение, резервное копирование и откат](wiki/Migration.md). Файл UTF-8. Каждая запись занимает одну строку. Пустые строки и комментарии с начальным # пропускаются и не сохраняются при перезаписи.
 
 ```text
-login|passwordHash|role|even|from|to|fromTime|toTime|folder1?folder2
+login|passwordHash|role|even|from|to|fromTime|toTime|forbiddenFolders|everyDay
 ```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `login` | string | Unique username |
-| `passwordHash` | string | PBKDF2 (`pbkdf2:...`) or legacy 32-char MD5 hex |
-| `role` | byte | `0` = user, `1` = admin |
-| `even` | bool | `true` = access on even calendar days only |
-| `from` | date | Start date (`yyyy-MM-dd` invariant) |
-| `to` | date | End date |
-| `fromTime` | int | Allowed from hour (0–24) |
-| `toTime` | int | Allowed to hour (0–24) |
-| forbidden | list | Folder names/paths separated by `?` |
+Это схема полей. Заголовок в файл не записывается.
 
-## Example
+| Поле | Значение |
+| --- | --- |
+| login | Уникальный логин без учёта регистра |
+| passwordHash | `pbkdf2:sha256$600000$base64Salt$base64Key`. 16 байт соли, 32 байта ключа. Старые MD5 и PBKDF2 обновляются при успешном входе |
+| role | 1 — администратор без ограничений внутри приложения, 0 — пользователь |
+| even | True для чётных чисел, False для нечётных |
+| from, to | Даты yyyy-MM-dd, также читаются старые MM/dd/yyyy с необязательным HH:mm:ss |
+| fromTime, toTime | Часы начала и конца единого местного интервала. В редакторе 0–23 и 1–24 |
+| forbiddenFolders | Имена или полные пути через знак вопроса. Пустая строка допустима |
+| everyDay | True отключает проверку чётности. При чтении девяти полей принимается False |
 
-```text
-admin|21232f297a57a5a743894a0e4a801fc3|1|true|2020-01-01|2030-12-31|0|24|
-user|04f8996da763b7a969b1028ee3007569|0|true|2020-01-01|2030-12-31|0|24|Windows?Program Files
-```
-
-Demo credentials (sample file):
-
-- **admin** / **admin**
-- **user** / **user**
-
-## Password hashes
-
-New and migrated passwords use PBKDF2:
-
-```text
-pbkdf2:{iterations}${base64Salt}${base64Hash}
-```
-
-Legacy MD5 entries (32 hex characters) are still accepted and upgraded automatically when the user signs in.
-
-## Notes
-
-- Empty forbidden segment is allowed (`...|24|`).
-- Malformed lines are skipped on load.
-- The repository serializes dates with invariant culture.
+Файл хранит логины и пути открытым текстом. Не прикладывайте его к отчётам. Не редактируйте профиль во время работы клиентов.

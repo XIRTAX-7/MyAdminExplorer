@@ -1,0 +1,46 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SentinelPath.Desktop.App" RequestedThemeVariant="Light">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16,10"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Background" Value="#E4EBF1"/>
+      <Setter Property="Foreground" Value="#233D54"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="#06776E"/>
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="#9F2331"/>
+      <Setter Property="Background" Value="#FEEAEE"/>
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Foreground" Value="#BFCCDE"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="16,14"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="Button.selected">
+      <Setter Property="Foreground" Value="#7EEEE0"/>
+      <Setter Property="Background" Value="#1C414D"/>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#245061"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#CEEAE7"/>
+      <Setter Property="Foreground" Value="#153846"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="MinHeight" Value="40"/>
+      <Setter Property="Padding" Value="12,8"/>
+    </Style>
+  </Application.Styles>
+</Application>

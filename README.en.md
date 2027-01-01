@@ -1,113 +1,21 @@
 # SentinelPath
 
-[![Build](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml/badge.svg)](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml)
-![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
-![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
-![License](https://img.shields.io/badge/license-MIT-green)
+A read-only directory browser for Windows and Linux. Administrators define a local account's access interval, allowed calendar days and hidden folders. The app lists file names and sizes. Its Russian-language UI is available in WPF and Avalonia.
 
-[Русский](README.md)
+[Download a self-contained build](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Screenshots](docs/screenshots/README.md) · [Русский](README.md)
 
-**SentinelPath** is a Windows WPF application for controlled file system access.
+![Avalonia browser](docs/screenshots/avalonia-explorer.png)
 
-Administrators define access policies: who can sign in, which hours and days are allowed, and which folders are permitted. Users browse files through a built-in explorer — forbidden paths, schedules, and even/odd day rules are enforced automatically.
+## Getting started
 
-A good fit when you need role-based file access without deploying full enterprise infrastructure: training labs, kiosks, or internal workstations with restricted permissions.
+Verify the archive against SHA256SUMS.txt. Extract the entire archive to a new folder. On Windows x64 launch SentinelPath.Wpf.exe or SentinelPath.Avalonia.exe. On Linux x64 use a graphical X11 or XWayland session and run `./SentinelPath.Avalonia` after extracting the tarball.
 
-## Features
+Create the first administrator with a password of at least eight characters. Open **Пользователи** to add a regular user. Set one continuous time interval, optionally restrict access to odd or even dates, and enter one absolute folder path or folder name per line. Sign out with **Выйти** to check the new account.
 
-- **admin** and **user** roles stored in `users.txt`
-- Admin panel: user management, schedules, and forbidden folders
-- File explorer with blocked paths
-- Even/odd day access rules
-- Date and hourly access windows
-- PBKDF2 password hashing with automatic MD5 migration
-- CI build and unit tests for the service layer
+Both clients share the current OS user's profile. Before upgrading from 2.x, close the app and back up your original users.txt. Copy it into `%LOCALAPPDATA%\SentinelPath` or `~/.local/share/SentinelPath` before first launch. Review administrator roles, remove demo accounts and adapt paths to the target OS. Administrators have unrestricted in-app access. Older clients cannot read upgraded password hashes.
 
-## Quick start
+**Scope:** Rules apply inside this app only. The OS account can edit the local profile and access files through other applications. Use OS permissions for isolation.
 
-### Requirements
+## Build from source
 
-- Windows 10/11
-- .NET Framework 4.8
-- Visual Studio 2022 or MSBuild
-
-### Build and run
-
-```powershell
-git clone https://github.com/XIRTAX-7/MyAdminExplorer.git
-cd MyAdminExplorer
-nuget restore MyAdminExplorer.sln
-msbuild MyAdminExplorer.sln /p:Configuration=Release
-.\MyAdminExplorer\bin\Release\MyAdminExplorer.exe
-```
-
-On first launch, `users.txt` is automatically created from `samples/users.txt.example`.
-
-### Demo credentials
-
-| Login | Password | Role |
-|-------|----------|------|
-| admin | admin | Administrator |
-| user | user | Restricted user |
-
-### Tests
-
-```powershell
-dotnet test MyAdminExplorer.Tests\MyAdminExplorer.Tests.csproj -c Release
-```
-
-## Architecture
-
-Detailed documentation:
-
-- [docs/architecture.md](docs/architecture.md) — windows, services, diagrams
-- [docs/user-storage-format.md](docs/user-storage-format.md) — `users.txt` format
-- [docs/decisions.md](docs/decisions.md) — architecture decision records (ADR)
-
-```
-MyAdminExplorer/
-├── Services/          # Auth, access policy, repository, hashing
-├── ViewModels/        # Login + user management
-├── Infrastructure/    # AppPaths, FolderTreeHelper
-├── Models/
-└── Views (windows)    # WPF UI
-```
-
-## Author contributions (2026 refactor)
-
-Structured legacy modernization for portfolio presentation:
-
-1. **Build foundation** — migrated 4.5.2 → 4.8, removed Syncfusion and Xamarin.Forms
-2. **Out-of-box experience** — sample users, auto-copy of `users.txt`, bundled icons
-3. **Security** — removed admin/admin backdoor, PBKDF2 + MD5 migration, centralized auth
-4. **Architecture** — testable service layer, `FolderTreeHelper`, lightweight MVVM
-5. **Quality** — xUnit tests, `.editorconfig`, GitHub Actions
-6. **Presentation** — unified UI theme, documentation, release artifact
-
-Critical bugs fixed: wrong delimiter in `ChangePass`, incorrect access expiry check, broken drive icons, duplicate forbidden folder entries.
-
-## Tech stack
-
-- C# / WPF / .NET Framework 4.8
-- xUnit + FluentAssertions
-- GitHub Actions (MSBuild + tests + artifact)
-
-## Limitations
-
-- Windows desktop only (WPF)
-- Plain-text user store (no encryption at rest)
-- No automated UI tests
-- Mixed RU/EN UI strings from legacy screens
-
-## Roadmap
-
-- [ ] Migrate to .NET 8 + modern WPF hosting
-- [ ] SQLite or encrypted user store
-- [ ] Full MVVM coverage
-- [ ] Localization via resx
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-Original project © 2017. Refactored portfolio edition © 2017–2026.
+Install .NET 10 SDK, run `dotnet restore MyAdminExplorer.sln`, then `dotnet build MyAdminExplorer.sln -c Release --no-restore` and `dotnet test MyAdminExplorer.Tests -c Release --no-build`. See the [contribution guide](CONTRIBUTING.md) and [MIT license](LICENSE).

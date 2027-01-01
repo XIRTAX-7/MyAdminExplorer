@@ -1,22 +1,17 @@
 ---
-name: Bug report
-about: Report a problem with MyAdminExplorer
+name: Ошибка в SentinelPath
+about: Опишите воспроизводимую проблему
 title: "[Bug] "
 labels: bug
-assignees: ''
 ---
 
-## Steps to reproduce
+## Окружение
+Версия SentinelPath, клиент (Avalonia или WPF), ОС, архитектура, масштаб экрана.
+
+## Как повторить
 1.
 2.
 
-## Expected behavior
+## Что ожидали и что произошло
 
-## Actual behavior
-
-## Environment
-- Windows version:
-- .NET Framework version:
-- MyAdminExplorer version:
-
-## Additional context
+Скройте личные данные на снимках. Не прикладывайте users.txt, пароли и хеши.

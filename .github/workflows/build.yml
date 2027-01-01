@@ -1,42 +1,111 @@
-name: Build
-
+name: SentinelPath
 on:
-  push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
-
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      - name: Restore
-        run: nuget restore MyAdminExplorer.sln
-
-      - name: Build Release
-        run: msbuild MyAdminExplorer.sln /p:Configuration=Release /v:m
-
-      - name: Test
-        run: dotnet test MyAdminExplorer.Tests\MyAdminExplorer.Tests.csproj -c Release --no-build --verbosity normal
-
-      - name: Package release zip
-        run: |
-          $out = "artifacts\MyAdminExplorer"
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item -Recurse MyAdminExplorer\bin\Release\* $out
-          Compress-Archive -Path $out -DestinationPath artifacts\MyAdminExplorer.zip -Force
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v5
         with:
-          name: MyAdminExplorer-Release
-          path: artifacts/MyAdminExplorer.zip
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore MyAdminExplorer.sln
+      - run: dotnet build MyAdminExplorer.sln -c Release --no-restore
+      - run: dotnet test MyAdminExplorer.Tests -c Release --no-build
+
+  package:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, ui: Wpf, project: MyAdminExplorer, rid: win-x64 }
+          - { os: windows-latest, ui: Avalonia, project: SentinelPath.Avalonia, rid: win-x64 }
+          - { os: ubuntu-24.04, ui: Avalonia, project: SentinelPath.Avalonia, rid: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      APP: SentinelPath.${{ matrix.ui }}
+      ARCHIVE: SentinelPath-${{ matrix.ui }}-${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Сборка автономного приложения
+        run: dotnet publish ${{ matrix.project }} -c Release -r ${{ matrix.rid }} --self-contained true -o output -p:DebugType=None
+      - name: Проверка Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $process = Start-Process "./output/$env:APP.exe" -ArgumentList '--screenshots', 'screens' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Ошибка запуска" }
+          Copy-Item LICENSE,README.md output/
+          Compress-Archive -Path output/* -DestinationPath "$env:ARCHIVE.zip"
+      - name: Проверка Linux
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a "./output/$APP" --screenshots screens
+          cp LICENSE README.md output/
+          tar -C output -czf "$ARCHIVE.tar.gz" .
+      - name: Проверка снимков интерфейса
+        shell: pwsh
+        run: |
+          foreach ($page in 'login','users','explorer') {
+            $file = Get-Item ("screens/${{ matrix.ui }}-$page.png".ToLowerInvariant())
+            if ($file.Length -lt 5000) { throw "Пустой снимок" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}.*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ env.ARCHIVE }}
+          path: screens/*.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: SentinelPath-*
+          merge-multiple: true
+          path: dist
+      - name: Публикация проверенных архивов
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
+          test "$GITHUB_REF_NAME" = "v$version"
+          cd dist
+          sha256sum SentinelPath-Avalonia-linux-x64.tar.gz SentinelPath-{Avalonia,Wpf}-win-x64.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "SentinelPath $version" --notes-file ../docs/release.md ./*

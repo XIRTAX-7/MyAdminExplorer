@@ -1,71 +1,79 @@
 using System;
 using System.IO;
 using FluentAssertions;
-using MyAdminExplorer.Models;
 using MyAdminExplorer.Services;
 using Xunit;
 
-namespace MyAdminExplorer.Tests
+namespace MyAdminExplorer.Tests;
+
+public class AuthServiceTests : IDisposable
 {
-    public class AuthServiceTests : IDisposable
+    private const string Md5 = "21232f297a57a5a743894a0e4a801fc3";
+    private const string LegacyPbkdf2 = "pbkdf2:100000$AAECAwQFBgcICQoLDA0ODw==$ZoIlU5lQdTU/jo9wkEC6Kp+rY4k6gyf5rDGIchlhZWQ=";
+    private readonly string _file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    private readonly FileUserRepository _repository;
+    private readonly AuthService _auth;
+
+    public AuthServiceTests()
     {
-        private readonly string _tempFile;
+        _repository = new FileUserRepository(_file);
+        _auth = new AuthService(_repository, new AccessPolicyService(), new CompositePasswordHasher(), new TestClock());
+    }
 
-        public AuthServiceTests()
-        {
-            _tempFile = Path.Combine(Path.GetTempPath(), "users_" + Guid.NewGuid() + ".txt");
-        }
+    public void Dispose() => File.Delete(_file);
 
-        public void Dispose()
-        {
-            if (File.Exists(_tempFile))
-            {
-                File.Delete(_tempFile);
-            }
-        }
+    [Fact]
+    public void Authenticate_ReturnsFailure_ForUnknownUser()
+    {
+        var result = _auth.Authenticate("missing", "password");
+        result.Success.Should().BeFalse();
+        result.AccessResult.Should().Be(AccessResult.DeniedWrongPassword);
+    }
 
-        [Fact]
-        public void Authenticate_ReturnsFailure_ForUnknownUser()
-        {
-            File.WriteAllText(_tempFile, string.Empty);
-            var auth = CreateAuthService();
+    [Theory]
+    [InlineData(Md5, "admin")]
+    [InlineData("md5:" + Md5, "admin")]
+    // Вектор получен старым конструктором Rfc2898DeriveBytes(string, byte[], int) с солью 00..0F.
+    [InlineData(LegacyPbkdf2, "пароль")]
+    public void Authenticate_UpgradesLegacyHashesAndPreservesPolicy(string oldHash, string password)
+    {
+        WriteUser(oldHash, true);
 
-            auth.Authenticate("missing", "password").Success.Should().BeFalse();
-        }
+        var result = _auth.Authenticate("DEMO", password);
 
-        [Fact]
-        public void Authenticate_ReturnsSuccess_ForValidLegacyPassword()
-        {
-            WriteUser("demo", LegacyMd5PasswordHasher.ComputeMd5Hex(System.Security.Cryptography.MD5.Create(), "secret"), 0, true);
-            var auth = CreateAuthService();
+        result.Success.Should().BeTrue();
+        var saved = _repository.FindByLogin("demo");
+        saved.Password.Should().StartWith("pbkdf2:sha256$600000$");
+        saved.Password.Should().Be(result.User.Password);
+        saved.ForbiddenList.Should().Equal("Архив", "Windows");
+        saved.EveryDay.Should().BeFalse();
+        saved.From.Should().Be(new DateTime(2024, 6, 1));
+        _auth.Authenticate("demo", password).Success.Should().BeTrue();
+        _repository.FindByLogin("demo").Password.Should().Be(saved.Password);
+    }
 
-            var result = auth.Authenticate("demo", "secret");
+    [Theory]
+    [InlineData("admin", false, AccessResult.DeniedEvenDay)]
+    [InlineData("wrong", true, AccessResult.DeniedWrongPassword)]
+    public void Authenticate_DoesNotRewriteFileWhenDenied(string password, bool even, AccessResult expected)
+    {
+        WriteUser(Md5, even);
+        var original = File.ReadAllBytes(_file);
 
-            result.Success.Should().BeTrue();
-            result.User.Login.Should().Be("demo");
-        }
+        var result = _auth.Authenticate("demo", password);
 
-        [Fact]
-        public void Authenticate_UpgradesLegacyHashOnLogin()
-        {
-            WriteUser("demo", LegacyMd5PasswordHasher.ComputeMd5Hex(System.Security.Cryptography.MD5.Create(), "secret"), 0, true);
-            var auth = CreateAuthService();
+        result.Success.Should().BeFalse();
+        result.AccessResult.Should().Be(expected);
+        result.User.Should().BeNull();
+        File.ReadAllBytes(_file).Should().Equal(original);
+    }
 
-            auth.Authenticate("demo", "secret").Success.Should().BeTrue();
+    private void WriteUser(string passwordHash, bool even) =>
+        File.WriteAllText(_file, $"demo|{passwordHash}|0|{even}|06/01/2024 00:00:00|06/30/2024 00:00:00|0|24|Архив?Windows");
 
-            var repository = new FileUserRepository(_tempFile);
-            repository.FindByLogin("demo").Password.Should().StartWith(Pbkdf2PasswordHasher.Prefix);
-        }
-
-        private AuthService CreateAuthService()
-        {
-            return new AuthService(new FileUserRepository(_tempFile), new AccessPolicyService(), new CompositePasswordHasher());
-        }
-
-        private void WriteUser(string login, string passwordHash, byte role, bool even)
-        {
-            var line = string.Join("|", login, passwordHash, role, even, "2020-01-01", "2030-12-31", 0, 24, string.Empty);
-            File.WriteAllText(_tempFile, line);
-        }
+    private sealed class TestClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2024, 6, 2, 12, 0, 0, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MyAdminExplorer.Tests</RootNamespace>
     <AssemblyName>MyAdminExplorer.Tests</AssemblyName>
     <IsPackable>false</IsPackable>
@@ -17,6 +17,6 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\MyAdminExplorer\MyAdminExplorer.csproj" />
+    <ProjectReference Include="..\SentinelPath.Core\SentinelPath.Core.csproj" />
   </ItemGroup>
 </Project>

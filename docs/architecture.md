@@ -1,59 +1,25 @@
-# Architecture
-
-MyAdminExplorer is a WPF desktop application with role-based authentication and a restricted file explorer.
-
-## High-level flow
+# Архитектура SentinelPath
 
 ```mermaid
 flowchart TD
-    Views[Views / Windows] --> VM[ViewModels]
-    VM --> Auth[AuthService]
-    VM --> Access[AccessPolicyService]
-    Auth --> Repo[FileUserRepository]
-    Access --> Repo
-    Repo --> UsersFile[users.txt]
-    Auth --> Hasher[CompositePasswordHasher]
-    Hasher --> Pbkdf2[Pbkdf2PasswordHasher]
-    Hasher --> Md5[LegacyMd5PasswordHasher]
+  W[WPF · Windows] --> S[DesktopSession]
+  A[Avalonia · Windows и Linux] --> S
+  S --> Auth[AuthService]
+  Auth --> Hash[CompositePasswordHasher]
+  S --> P[AccessPolicyService]
+  Auth --> P
+  Auth --> R[FileUserRepository]
+  S --> R
+  R --> U[(users.txt)]
+  S --> D[DirectoryBrowser]
+  D --> F[Локальная файловая система]
 ```
 
-## Windows
+Клиенты вызывают общее ядро внутри процесса. В WPF окна описаны на XAML, в Avalonia используются Fluent и представления на C#. Сетевого API и фонового сервиса нет.
 
-| Window | Purpose |
-|--------|---------|
-| `MainWindow` | Login |
-| `AdminMain` | Admin dashboard |
-| `ControlUser` | CRUD for users in `users.txt` |
-| `AddUser` | Create restricted user |
-| `Menu` | User menu (explorer, change password) |
-| `Explorer` | Folder tree with forbidden paths |
-| `EditForbidden` | Pick blocked folders |
-| `ChangePass` | Password change dialog |
+1. Форма передаёт намерение создать первый профиль или войти. Сеанс проверяет его после получения исключительной блокировки файла `users.txt.lock`. При расхождении пользователь должен повторить вход.
+2. При входе AuthService проверяет пароль и локальное время. После успешной проверки обновляет устаревший хеш. Списки для редактора возвращаются в виде Account без поля пароля.
+3. Перед навигацией сеанс перечитывает профиль и проверяет роль, хеш и время. DirectoryBrowser проверяет цепочку предков и фильтрует записи перед выдачей. Перечисление выполняется в рабочем потоке с отменой. Уже показанная страница не обновляется по таймеру.
+4. Перед изменением данных сеанс блокирует запись и заново загружает пользователей. Файл заменяется после записи и сброса временной копии в том же каталоге. Если два администратора редактируют одну запись, действуют последние сохранённые настройки.
 
-## Services
-
-### FileUserRepository
-Single source of truth for parsing and writing `users.txt`.
-
-### AuthService
-Validates credentials, upgrades legacy MD5 hashes to PBKDF2 on successful login, delegates schedule checks to `AccessPolicyService`.
-
-### AccessPolicyService
-Evaluates even/odd day rules and date/time access windows.
-
-### CompositePasswordHasher
-Verifies both PBKDF2 and legacy MD5 hashes; new passwords are always stored as PBKDF2.
-
-## Infrastructure
-
-- `AppPaths` — resolves application directory, ensures `users.txt` exists
-- `FolderTreeHelper` — shared TreeView population logic for Explorer and EditForbidden
-- `HeaderToImageConverter` — maps drive/folder headers to icons
-
-## Testing strategy
-
-Unit tests cover services only. WPF windows are exercised manually (smoke test).
-
-## Future direction
-
-See [decisions.md](decisions.md) — .NET 8 migration is planned but intentionally deferred to keep the portfolio artifact stable on .NET Framework 4.8.
+[Решения](decisions.md) · [Формат](user-storage-format.md) · [Тесты](../MyAdminExplorer.Tests)

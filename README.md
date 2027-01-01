@@ -1,113 +1,52 @@
 # SentinelPath
 
-[![Build](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml/badge.svg)](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml)
-![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
-![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
-![License](https://img.shields.io/badge/license-MIT-green)
-
+[![Сборка](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml)
+[![Версия](https://img.shields.io/github/v/release/XIRTAX-7/MyAdminExplorer?color=007d73)](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest)
+[![MIT](https://img.shields.io/badge/license-MIT-132638)](LICENSE)
 [English](README.en.md)
 
-**SentinelPath** — Windows-приложение (WPF) для контролируемого доступа к файловой системе.
+Локальный проводник для Windows и Linux. Администратор задаёт, кому и когда можно просматривать каталоги, и скрывает выбранные папки. Пользователь видит список файлов и их размеры. Сервер, облачная учётная запись и отдельная установка .NET не требуются.
 
-Администратор настраивает политики: кто может входить, в какие часы и дни, и к каким папкам разрешён доступ. Пользователи работают через встроенный проводник — запрещённые пути, расписание и правила чётности дня применяются автоматически.
+**[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](docs/wiki/Home.md) · [Переход с 2.x](docs/wiki/Migration.md) · [Все экраны](docs/screenshots/README.md)**
 
-Подходит для сценариев, где нужен простой файловый доступ с ролевой моделью без развёртывания полноценной инфраструктуры: учебные лаборатории, киоски, внутренние рабочие места с ограниченными правами.
+![Проводник Avalonia с поиском по текущей папке](docs/screenshots/avalonia-explorer.png)
 
-## Возможности
+## Выберите клиент
 
-- Роли **admin** и **user**, данные хранятся в `users.txt`
-- Админ-панель: управление пользователями, расписанием и запрещёнными папками
-- Файловый проводник с блокировкой путей
-- Правила доступа в чётные и нечётные дни
-- Временные окна по дате и часам
-- PBKDF2-хеширование паролей с автоматической миграцией MD5
-- CI-сборка и unit-тесты сервисного слоя
+| Платформа | Интерфейс | Архив последней версии |
+| --- | --- | --- |
+| Windows x64 | WPF | [SentinelPath-Wpf-win-x64.zip](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SentinelPath-Wpf-win-x64.zip) |
+| Windows x64 | Avalonia | [SentinelPath-Avalonia-win-x64.zip](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SentinelPath-Avalonia-win-x64.zip) |
+| Linux x64 | Avalonia | [SentinelPath-Avalonia-linux-x64.tar.gz](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SentinelPath-Avalonia-linux-x64.tar.gz) |
 
-## Быстрый старт
+В Windows обе версии читают один профиль. В Linux требуется графическая среда. Сверьте [SHA-256](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest/download/SHA256SUMS.txt) и распакуйте весь архив. [Команды установки](docs/wiki/Installation.md).
 
-### Требования
+## Первые пять минут
 
-- Windows 10/11
-- .NET Framework 4.8
-- Visual Studio 2022 или MSBuild
+1. Запустите `SentinelPath.Wpf.exe`, `SentinelPath.Avalonia.exe` или `./SentinelPath.Avalonia`. При обновлении сначала [перенесите профиль](docs/wiki/Migration.md).
+2. Создайте администратора с собственным паролем из восьми или более символов.
+3. Откройте «Пользователи». Создайте обычную запись с доступом на сегодня и добавьте в запреты имя существующей папки.
+4. Выйдите и войдите под новой записью. Папка исчезнет из списка. Проверьте также ввод её полного пути.
 
-### Сборка и запуск
+| Управление доступом в WPF | Расписание в Avalonia |
+| --- | --- |
+| ![Редактор WPF](docs/screenshots/wpf-users.png) | ![Расписание Avalonia](docs/screenshots/avalonia-access.png) |
 
-```powershell
+**Границы доступа.** Программа работает в режиме просмотра списка файлов. Ограничения применяются только внутри SentinelPath. Системный проводник и другие программы сохраняют права пользователя ОС. Владелец профиля может изменить `users.txt`. Для изоляции пользователей применяйте системные учётные записи и разрешения файловой системы.
+
+## Разработка
+
+Установите .NET 10 SDK. Имя репозитория и решения сохранено для совместимости с MyAdminExplorer.
+
+```sh
 git clone https://github.com/XIRTAX-7/MyAdminExplorer.git
 cd MyAdminExplorer
-nuget restore MyAdminExplorer.sln
-msbuild MyAdminExplorer.sln /p:Configuration=Release
-.\MyAdminExplorer\bin\Release\MyAdminExplorer.exe
+dotnet restore MyAdminExplorer.sln
+dotnet build MyAdminExplorer.sln -c Release --no-restore
+dotnet test MyAdminExplorer.Tests -c Release --no-build
+dotnet run --project SentinelPath.Avalonia -c Release --no-build
 ```
 
-При первом запуске `users.txt` автоматически создаётся из `samples/users.txt.example`.
+Для WPF в Windows используйте `dotnet run --project MyAdminExplorer -c Release --no-build`.
 
-### Демо-учётные записи
-
-| Логин | Пароль | Роль |
-|-------|--------|------|
-| admin | admin | Администратор |
-| user | user | Пользователь |
-
-### Тесты
-
-```powershell
-dotnet test MyAdminExplorer.Tests\MyAdminExplorer.Tests.csproj -c Release
-```
-
-## Архитектура
-
-Подробная документация:
-
-- [docs/architecture.md](docs/architecture.md) — окна, сервисы, диаграммы
-- [docs/user-storage-format.md](docs/user-storage-format.md) — формат `users.txt`
-- [docs/decisions.md](docs/decisions.md) — архитектурные решения (ADR)
-
-```
-MyAdminExplorer/
-├── Services/          # Auth, access policy, repository, hashing
-├── ViewModels/        # Login + user management
-├── Infrastructure/    # AppPaths, FolderTreeHelper
-├── Models/
-└── Views (windows)    # WPF UI
-```
-
-## Авторский вклад (рефакторинг 2026)
-
-Структурированная модернизация legacy-проекта под portfolio:
-
-1. **Технический фундамент** — миграция 4.5.2 → 4.8, удаление Syncfusion и Xamarin.Forms
-2. **Запуск из коробки** — sample users, автокопирование `users.txt`, иконки
-3. **Безопасность** — убран backdoor admin/admin, PBKDF2 + миграция MD5, централизованная авторизация
-4. **Архитектура** — тестируемый сервисный слой, `FolderTreeHelper`, лёгкий MVVM
-5. **Качество** — xUnit-тесты, `.editorconfig`, GitHub Actions
-6. **Презентация** — единая тема UI, документация, release-артефакт
-
-Исправленные критические баги: неверный разделитель в `ChangePass`, некорректная проверка срока доступа, сломанные иконки дисков, дублирование записей в forbidden.
-
-## Стек
-
-- C# / WPF / .NET Framework 4.8
-- xUnit + FluentAssertions
-- GitHub Actions (MSBuild + tests + artifact)
-
-## Ограничения
-
-- Только Windows desktop (WPF)
-- Пользователи хранятся в plain-text файле (без шифрования at rest)
-- Нет автоматизированных UI-тестов
-- Смешанные RU/EN строки в интерфейсе (наследие legacy)
-
-## Roadmap
-
-- [ ] Миграция на .NET 8 + современный WPF hosting
-- [ ] SQLite или зашифрованное хранилище пользователей
-- [ ] Полное покрытие MVVM
-- [ ] Локализация через resx
-
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
-
-Оригинальный проект © 2017. Portfolio-редакция © 2017–2026.
+[Архитектура](docs/architecture.md) · [Формат данных](docs/user-storage-format.md) · [Как помочь](CONTRIBUTING.md) · [История](CHANGELOG.md) · [Лицензия MIT](LICENSE)

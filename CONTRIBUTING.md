@@ -1,35 +1,18 @@
-# Contributing to MyAdminExplorer
+# Участие в разработке
 
-Thank you for your interest in improving this project.
+Начните с [инструкции по сборке](README.md#разработка). Для Linux достаточно .NET 10 SDK и графического сеанса для запуска Avalonia. Решение допускает компиляцию WPF на Linux, запуск WPF требует Windows.
 
-## Workflow
+Создайте ветку от master. Для исправления ошибки добавьте воспроизводящий тест в MyAdminExplorer.Tests. Общие правила размещайте в SentinelPath.Core. Проверьте сценарий в обоих клиентах и сохраните совместимость с [профилями 2.x](docs/user-storage-format.md).
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-change`
-3. Make your changes with focused commits
-4. Run tests locally:
-   ```powershell
-   msbuild MyAdminExplorer.sln /p:Configuration=Release
-   dotnet test MyAdminExplorer.Tests\MyAdminExplorer.Tests.csproj -c Release
-   ```
-5. Open a pull request with a clear description and test plan
+Для снимков после Release-сборки выполните
 
-## Guidelines
+```sh
+dotnet run --project SentinelPath.Avalonia -c Release --no-build -- --screenshots docs/screenshots
+dotnet run --project MyAdminExplorer -c Release --no-build -- --screenshots docs/screenshots
+```
 
-- Keep business logic in `Services/` — views should stay thin
-- Add or update unit tests for service-layer changes
-- Follow `.editorconfig` formatting rules
-- Do not commit secrets, local `users.txt`, or build outputs
-- Prefer small, reviewable PRs over large rewrites
+Вторая команда предназначена для Windows. Снимки используют вымышленные данные. Проверьте обрезку текста, масштаб и навигацию с клавиатуры. В PR опишите сценарий, результат и проверенные ОС. Не включайте личные профили и пути.
 
-## Scope
+## Выпуск
 
-This is a portfolio WPF desktop app. Out of scope for contributions unless discussed first:
-
-- .NET 8 migration (tracked in roadmap)
-- Web API / Docker packaging
-- Full MVVM rewrite of every window
-
-## Questions
-
-Open an issue for design questions before starting large changes.
+Обновите Version в Directory.Build.props, CHANGELOG.md и docs/release.md, проверьте ссылки и миграцию. Дождитесь успешной проверки master. Отправка тега vX.Y.Z с той же версией запускает повторную проверку и публикацию трёх архивов вместе с SHA256SUMS.txt. При ошибке проверьте журнал Actions и исправьте причину до следующего выпуска. Не перемещайте опубликованные теги.

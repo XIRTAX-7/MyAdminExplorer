@@ -51,7 +51,7 @@ namespace MyAdminExplorer.Tests
         }
 
         [Fact]
-        public void LoadAll_SkipsBrokenLines()
+        public void LoadAll_RejectsBrokenLinesToPreventDataLoss()
         {
             File.WriteAllLines(_tempFile, new[]
             {
@@ -60,7 +60,7 @@ namespace MyAdminExplorer.Tests
             });
 
             var repository = new FileUserRepository(_tempFile);
-            repository.LoadAll().Should().ContainSingle(u => u.Login == "valid");
+            Assert.Throws<InvalidDataException>(() => repository.LoadAll());
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace MyAdminExplorer.Tests
 
             loaded.Should().ContainSingle();
             loaded[0].Login.Should().Be("alice");
-            loaded[0].ForbiddenList.Should().ContainSingle("Windows");
+            loaded[0].ForbiddenList.Should().Equal("Windows");
         }
     }
 }
