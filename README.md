@@ -9,7 +9,7 @@
 
 Локальный проводник для Windows и Linux. Администратор задаёт, кому и когда можно просматривать каталоги, и скрывает выбранные папки. Пользователь видит список файлов и их размеры. Сервер, облачная учётная запись и отдельная установка .NET не требуются.
 
-**[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](docs/wiki/Home.md) · [Переход с 2.x и 3.x](docs/wiki/Migration.md) · [Все экраны](docs/screenshots/README.md)**
+**[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](https://github.com/XIRTAX-7/MyAdminExplorer/wiki) · [Переход с 2.x и 3.x](docs/wiki/Migration.md) · [Все экраны](https://github.com/XIRTAX-7/MyAdminExplorer/wiki/Screenshots)**
 
 ![Проводник Avalonia с поиском по текущей папке](docs/screenshots/avalonia-explorer.png)
 

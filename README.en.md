@@ -2,7 +2,7 @@
 
 A read-only directory browser for Windows and Linux. Administrators define a local account's access interval, allowed calendar days and hidden folders. The app lists file names and sizes. Its Russian-language UI is available in WPF and Avalonia.
 
-[Download a self-contained build](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Screenshots](docs/screenshots/README.md) · [Русский](README.md)
+[Download a self-contained build](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Wiki](https://github.com/XIRTAX-7/MyAdminExplorer/wiki/English) · [Screenshots](https://github.com/XIRTAX-7/MyAdminExplorer/wiki/Screenshots) · [Русский](README.md)
 
 ![Avalonia browser](docs/screenshots/avalonia-explorer.png)
 
