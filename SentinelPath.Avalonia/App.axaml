@@ -2,45 +2,161 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="SentinelPath.Desktop.App" RequestedThemeVariant="Light">
   <Application.Styles>
-    <FluentTheme />
-    <Style Selector="Button">
-      <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="16,10"/>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#4F46E5"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="Button.appButton">
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="15,9"/>
+      <Setter Property="MinHeight" Value="40"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Background" Value="#E4EBF1"/>
-      <Setter Property="Foreground" Value="#233D54"/>
-      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#26324B"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#DDE3EF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="AppButtonContent" Background="{TemplateBinding Background}"
+                            Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </ControlTemplate>
+      </Setter>
     </Style>
-    <Style Selector="Button.primary">
+    <Style Selector="Button.appButton.primary">
       <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Background" Value="#06776E"/>
+      <Setter Property="Background" Value="#4F46E5"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
-    <Style Selector="Button.danger">
-      <Setter Property="Foreground" Value="#9F2331"/>
-      <Setter Property="Background" Value="#FEEAEE"/>
+    <Style Selector="Button.appButton.danger">
+      <Setter Property="Foreground" Value="#B51D43"/>
+      <Setter Property="Background" Value="#FFF1F3"/>
+      <Setter Property="BorderBrush" Value="#FCCBDC"/>
     </Style>
-    <Style Selector="Button.nav">
-      <Setter Property="Foreground" Value="#BFCCDE"/>
+    <Style Selector="Button.appButton.nav">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Padding" Value="16,14"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Padding" Value="0,10"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
     </Style>
-    <Style Selector="Button.selected">
-      <Setter Property="Foreground" Value="#7EEEE0"/>
-      <Setter Property="Background" Value="#1C414D"/>
+    <Style Selector="Button.appButton.selected">
+      <Setter Property="Background" Value="#EDEBFF"/>
     </Style>
-    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#245061"/>
+    <Style Selector="Button.appButton:pointerover">
+      <Setter Property="Background" Value="#F0F2FF"/>
+      <Setter Property="BorderBrush" Value="#CBC7FF"/>
     </Style>
-    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#CEEAE7"/>
-      <Setter Property="Foreground" Value="#153846"/>
+    <Style Selector="Button.appButton:pressed, Button.appButton.selected:pointerover">
+      <Setter Property="Background" Value="#E0DEFF"/>
+    </Style>
+    <Style Selector="Button.appButton.primary:pointerover">
+      <Setter Property="Background" Value="#4338CA"/>
+      <Setter Property="BorderBrush" Value="#4338CA"/>
+    </Style>
+    <Style Selector="Button.appButton.primary:pressed">
+      <Setter Property="Background" Value="#312E81"/>
+    </Style>
+    <Style Selector="Button.appButton.danger:pointerover">
+      <Setter Property="Background" Value="#FFE4EA"/>
+      <Setter Property="BorderBrush" Value="#FCA5B9"/>
+    </Style>
+    <Style Selector="Button.appButton.danger:pressed">
+      <Setter Property="Background" Value="#FFC9D6"/>
+    </Style>
+    <Style Selector="Button.appButton.logout">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Foreground" Value="#BE123C"/>
+      <Setter Property="Background" Value="#FFF1F2"/>
+      <Setter Property="BorderBrush" Value="#FDA4AF"/>
+    </Style>
+    <Style Selector="Button.appButton.logout:pointerover">
+      <Setter Property="Background" Value="#FFE4E6"/>
+      <Setter Property="BorderBrush" Value="#FB7185"/>
+    </Style>
+    <Style Selector="Button.appButton.logout:pressed">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="#9F1239"/>
+      <Setter Property="BorderBrush" Value="#9F1239"/>
+    </Style>
+    <Style Selector="Button.appButton:focus-visible /template/ ContentPresenter#AppButtonContent">
+      <Setter Property="BorderBrush" Value="#6366F1"/>
+      <Setter Property="BoxShadow" Value="0 0 0 3 #C7D2FE"/>
+    </Style>
+    <Style Selector="Button.appButton:disabled">
+      <Setter Property="Opacity" Value="0.5"/>
+      <Setter Property="Cursor" Value="Arrow"/>
+    </Style>
+
+    <Style Selector="TextBox, ComboBox">
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="MinHeight" Value="42"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#18233A"/>
+      <Setter Property="BorderBrush" Value="#D6DDEA"/>
+      <Setter Property="BorderThickness" Value="1"/>
+
+    </Style>
+    <Style Selector="TextBox:pointerover, ComboBox:pointerover">
+      <Setter Property="BorderBrush" Value="#A5B4FC"/>
+    </Style>
+    <Style Selector="TextBox:focus-within, ComboBox:focus-within">
+      <Setter Property="BorderBrush" Value="#4F46E5"/>
     </Style>
     <Style Selector="TextBox">
-      <Setter Property="CornerRadius" Value="7"/>
-      <Setter Property="MinHeight" Value="40"/>
-      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="PlaceholderForeground" Value="#101B38"/>
+    </Style>
+    <Style Selector="CalendarDatePicker">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="BorderBrush" Value="#D6DDEA"/>
+      <Setter Property="Background" Value="White"/>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Row" Background="White" BorderThickness="0,0,0,1" BorderBrush="#EBEEF5">
+            <Grid>
+              <Border Name="Stripe" Width="3" HorizontalAlignment="Left"/>
+              <ContentPresenter Name="RowContent" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="Stretch"/>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem:pointerover /template/ Border#Row, Border.account:pointerover">
+      <Setter Property="Background" Value="#F6F8FE"/>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem:selected /template/ Border#Row">
+      <Setter Property="Background" Value="#EEEDFF"/>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem:selected /template/ Border#Stripe">
+      <Setter Property="Background" Value="#4F46E5"/>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem:selected:pointerover /template/ Border#Row, ListBox.files ListBoxItem:pressed /template/ Border#Row">
+      <Setter Property="Background" Value="#E2DFFF"/>
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem:focus-visible /template/ Border#Row">
+      <Setter Property="BoxShadow" Value="inset 0 0 0 2 #818CF8"/>
+    </Style>
+    <Style Selector="Border.account">
+      <Setter Property="Background" Value="White"/>
     </Style>
   </Application.Styles>
 </Application>

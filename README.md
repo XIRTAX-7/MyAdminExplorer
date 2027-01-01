@@ -1,3 +1,5 @@
+<img src="assets/SentinelPath.png" width="64" alt="" />
+
 # SentinelPath
 
 [![Сборка](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XIRTAX-7/MyAdminExplorer/actions/workflows/build.yml)
@@ -10,6 +12,8 @@
 **[Скачать](https://github.com/XIRTAX-7/MyAdminExplorer/releases/latest) · [Руководство и Wiki](docs/wiki/Home.md) · [Переход с 2.x](docs/wiki/Migration.md) · [Все экраны](docs/screenshots/README.md)**
 
 ![Проводник Avalonia с поиском по текущей папке](docs/screenshots/avalonia-explorer.png)
+
+В обоих клиентах щелчок выделяет строку, двойной щелчок или Enter открывает папку. Поиск работает внутри открытого каталога.
 
 ## Выберите клиент
 
@@ -43,7 +47,7 @@ git clone https://github.com/XIRTAX-7/MyAdminExplorer.git
 cd MyAdminExplorer
 dotnet restore MyAdminExplorer.sln
 dotnet build MyAdminExplorer.sln -c Release --no-restore
-dotnet test MyAdminExplorer.Tests -c Release --no-build
+dotnet test MyAdminExplorer.sln -c Release --no-build
 dotnet run --project SentinelPath.Avalonia -c Release --no-build
 ```
 

@@ -25,7 +25,7 @@ internal sealed partial class Shell
         new("Архив", path, true, null), new("Документы", path, true, null),
         new("Макеты", path, true, null), new("Проекты", path, true, null),
         new("Сметы", path, true, null), new("Каталог.pdf", path, false, 2658422),
-        new("План работ.xlsx", path, false, 42007)
+        new("Обложка.png", path, false, 903824), new("План работ.xlsx", path, false, 42007)
     ];
 
     private async Task CaptureAsync(string output)

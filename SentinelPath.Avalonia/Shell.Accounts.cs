@@ -1,3 +1,5 @@
+using Avalonia.Media;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using SentinelPath.Core;
@@ -12,24 +14,55 @@ internal sealed partial class Shell
     private void Accounts(string? message = null) => Guard(() =>
     {
         var users = _demo ? DemoAccounts() : Session.Users();
-        var rows = Stack(10);
-        foreach (var user in users)
+        const string columns = "1.2*,146,1.8*,74,54";
+        var rows = Stack(0);
+        var filter = new TextBox { PlaceholderText = "Поиск по логину", InnerLeftContent = Leading(Search), Width = 218 };
+        var empty = Label("Ничего не найдено", 15, Muted);
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
+        empty.Margin = new Thickness(25);
+        void Filter()
         {
-            var self = string.Equals(user.Login, UserName, StringComparison.OrdinalIgnoreCase);
-            var name = Stack(3, Label(user.Login, 17, Ink, true),
-                Label(user.IsAdmin ? "Администратор" : "Пользователь", 13, Muted));
-            var policy = user.IsAdmin ? Stack(4, Label("Без ограничений", 14, Sea, true)) : Stack(4, Label(Days[user.Parity], 14, Sea, true),
-                Label($"{user.From:dd.MM.yyyy} {user.FromTime:00}:00 — {user.To:dd.MM.yyyy} {user.ToTime:00}:00", 13, Muted),
-                Label($"Запретов на папки   ·   {user.Forbidden.Length}", 13, Muted));
-            Control button = self ? Label("Ваш профиль", 14, Muted, true) : ActionButton("Изменить", () => Edit(user));
-            button.VerticalAlignment = VerticalAlignment.Center;
-            name.VerticalAlignment = VerticalAlignment.Center;
-            var symbol = Box(Icon(People, Sea, 20), "#DDF6F1", 12, 12);
-            symbol.VerticalAlignment = VerticalAlignment.Center;
-            rows.Children.Add(Box(GridOf("Auto,14,*,2*,Auto", "*", symbol, new Border(), name, policy, button)));
+            rows.Children.Clear();
+            foreach (var user in users.Where(user => user.Login.Contains(filter.Text ?? "", StringComparison.OrdinalIgnoreCase)))
+            {
+                var self = string.Equals(user.Login, UserName, StringComparison.OrdinalIgnoreCase);
+                var identity = GridOf("38,12,*", "*", Avatar(user.Login), new Border(), CompactLabel(user.Login, 15));
+                identity.Margin = new Thickness(0, 0, 10, 0);
+                var caption = Label(user.IsAdmin ? "Администратор" : "Пользователь", 12,
+                    user.IsAdmin ? Active : "#047459", true);
+                var role = Box(caption, user.IsAdmin ? "#EDEBFF" : "#E0F7EF", 0, 16);
+                role.VerticalAlignment = VerticalAlignment.Center;
+                role.HorizontalAlignment = HorizontalAlignment.Left;
+                role.Padding = new Thickness(10, 6);
+                var policy = Stack(5, Label(user.IsAdmin ? "Без ограничений" : Days[user.Parity], 14, Ink, true));
+                if (!user.IsAdmin)
+                    policy.Children.Add(Label($"{user.From:dd.MM.yy} {user.FromTime:00}:00 — {user.To:dd.MM.yy} {user.ToTime:00}:00", 12, Muted));
+                policy.VerticalAlignment = VerticalAlignment.Center;
+                policy.Margin = new Thickness(0, 0, 8, 0);
+                var blocks = Label(user.IsAdmin ? "—" : user.Forbidden.Length.ToString(), 14, Muted);
+                Control action = self ? Label("Это вы", 13, Muted) : Tool(EditPen, $"Изменить {user.Login}", () => Edit(user));
+                action.VerticalAlignment = VerticalAlignment.Center;
+                action.HorizontalAlignment = HorizontalAlignment.Right;
+                var row = new Border
+                {
+                    Child = GridOf(columns, "*", identity, role, policy, blocks, action),
+                    Padding = new Thickness(20, 14), MinHeight = 78, BorderThickness = new Thickness(0, 0, 0, 1),
+                    BorderBrush = Brush.Parse(Line)
+                };
+                row.Classes.Add("account");
+                rows.Children.Add(row);
+            }
+            empty.IsVisible = rows.Children.Count == 0;
+            rows.Children.Add(empty);
         }
-        Page("Пользователи", $"Учётных записей   ·   {users.Count}", new ScrollViewer { Content = rows }, "users",
-            ActionButton("+  Добавить", () => Edit(null), "primary"));
+        filter.TextChanged += (_, _) => Filter();
+        Filter();
+        var header = TableHeader(columns, "Логин", "Роль", "Доступ", "Запреты", "");
+        var table = Card(GridOf("*", "Auto,*", header, new ScrollViewer { Content = rows }));
+        table.VerticalAlignment = VerticalAlignment.Top;
+        var add = ActionButton(Row(8, Stroke(Plus, "White"), Label("Добавить", 14, "White", true)), () => Edit(null), "primary");
+        add.Height = 42;
+        Page("Пользователи", "", table, "users", Row(12, filter, add));
         if (message != null) Notify(message, false);
     });
 
@@ -46,7 +79,7 @@ internal sealed partial class Shell
         var rules = new TextBox
         {
             Text = string.Join(Environment.NewLine, user?.Forbidden ?? []), AcceptsReturn = true,
-            PlaceholderText = "Имя папки или абсолютный путь, по одному на строке", MinHeight = 86
+            PlaceholderText = "Имя папки или абсолютный путь, по одному на строке", MinHeight = 86, VerticalContentAlignment = VerticalAlignment.Top
         };
 
         Account ReadAccount()
@@ -75,7 +108,7 @@ internal sealed partial class Shell
         if (user != null) buttons.Children.Add(ActionButton("Удалить", () => ConfirmDelete(user), "danger"));
         var restrictions = Stack(20,
             Field("Дни месяца", days),
-            GridOf("*,10,92,18,*,10,92", "Auto", Field("Начало", from), new Border(), Field("С", start), new Border(),
+            GridOf("*,10,104,18,*,10,104", "Auto", Field("Начало", from), new Border(), Field("С", start), new Border(),
                 Field("Окончание", to), new Border(), Field("До", end)),
             Field("Запрещённые папки", rules));
         var warning = Label("Администратор управляет пользователями и работает без ограничений по папкам и времени.", 14, Sea);
@@ -89,10 +122,14 @@ internal sealed partial class Shell
         var form = Stack(16,
             GridOf("*,18,*", "Auto", Field("Логин", login), new Border(),
                 Field(user == null ? "Пароль от 8 символов" : "Новый пароль (необязательно)", password)),
-            admin, warning, restrictions, buttons);
+            admin, warning, restrictions);
+        form.Margin = new Thickness(0, 0, 12, 0);
+        var editor = GridOf("*", "*,18,Auto", new ScrollViewer { Content = form }, new Border(), buttons);
+        var card = Card(editor, 22);
+        card.VerticalAlignment = VerticalAlignment.Top;
         Page(user == null ? "Новый пользователь" : "Настройка доступа",
             "Даты и часы задают один непрерывный период по местному времени.",
-            new ScrollViewer { Content = Box(form, padding: 24) }, "users");
+            card, "users");
     }
 
     private static ComboBox Hours(int first, int initial) => new()

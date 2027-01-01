@@ -16,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly DesktopSession _session;
     private CancellationTokenSource? _request;
+    private IReadOnlyList<Entry> _entries = [];
     private string _folder = "";
 
     public MainWindow() : this(new DesktopSession(), false) { }
@@ -37,6 +38,8 @@ public partial class MainWindow : Window
         NewPassword.Clear();
         ConfirmPassword.Clear();
         Accounts.ItemsSource = null;
+        _entries = [];
+        Search.Clear();
         Files.ItemsSource = null;
         Location.Clear();
         _folder = "";
@@ -49,7 +52,7 @@ public partial class MainWindow : Window
 
         foreach (var tab in new[] { ExplorerTab, AccountsTab, PasswordTab })
         {
-            tab.Background = tab == selected ? (Brush)FindResource("Accent") : Brushes.Transparent;
+            tab.Tag = tab == selected ? "Active" : null;
         }
     }
 
@@ -58,13 +61,13 @@ public partial class MainWindow : Window
         ShowPane(LoginPane, null);
         Identity.Text = "";
         Role.Text = "";
-        Sidebar.Width = 324;
+        Rail.Width = new GridLength(0.85, GridUnitType.Star);
         Navigation.Visibility = Visibility.Collapsed;
         Welcome.Visibility = Visibility.Visible;
         LoginTitle.Text = setup ? "Первый запуск" : "Вход в систему";
         LoginHint.Text = setup
             ? "Создайте администратора. Введите логин и пароль длиной от 8 символов."
-            : "Введите данные локальной учётной записи SentinelPath.";
+            : "Используйте локальную учётную запись.";
         Confirmation.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
         Submit.Content = setup ? "Создать администратора" : "Войти";
         Login.Clear();
@@ -73,7 +76,8 @@ public partial class MainWindow : Window
 
     private void ShowNavigation(string login, bool admin)
     {
-        Sidebar.Width = 234;
+        Rail.Width = new GridLength(216);
+        Initial.Text = System.Globalization.StringInfo.GetNextTextElement(login).ToUpperInvariant();
         Welcome.Visibility = Visibility.Collapsed;
         Navigation.Visibility = Visibility.Visible;
         AccountsTab.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
@@ -234,6 +238,8 @@ public partial class MainWindow : Window
         using var request = new CancellationTokenSource();
         _request = request;
         Notice.Text = "";
+        _entries = [];
+        Search.Clear();
         Summary.Text = "Загрузка…";
         Files.ItemsSource = null;
         try
@@ -266,8 +272,20 @@ public partial class MainWindow : Window
     {
         Location.Text = _folder = path;
         UpButton.IsEnabled = path.Length > 0;
-        Files.ItemsSource = entries.Select(e => new FileRow(e)).ToArray();
-        Summary.Text = entries.Count == 0 ? "Нет доступных объектов." : $"Объектов в списке — {entries.Count:N0}";
+        _entries = entries;
+        ApplyFilter();
+    }
+
+    private void FilterFiles(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        var rows = _entries.Where(e => e.Name.Contains(Search.Text, StringComparison.CurrentCultureIgnoreCase))
+            .Select(e => new FileRow(e)).ToArray();
+        Files.ItemsSource = rows;
+        Summary.Text = rows.Length == 0
+            ? Search.Text.Length > 0 ? "Совпадений нет" : "Нет доступных объектов"
+            : $"Папки — {rows.Count(r => r.Entry.IsDirectory):N0}     •     Файлы — {rows.Count(r => !r.Entry.IsDirectory):N0}";
     }
 
     private async void Roots(object sender, RoutedEventArgs e) => await BrowseAsync("");
@@ -315,7 +333,32 @@ public partial class MainWindow : Window
 
     private sealed record FileRow(Entry Entry)
     {
-        public string Icon => Entry.IsDirectory ? "M1,4 H8 L10,7 H19 V18 H1 Z M1,9 H19" : "M3,2 H12 L17,7 V19 H3 Z M12,2 V7 H17";
+        private string Extension => Path.GetExtension(Entry.Name).TrimStart('.').ToUpperInvariant();
+
+        public string Kind => Entry.IsDirectory
+            ? Path.GetPathRoot(Entry.Path) == Entry.Path ? "Диск" : "Папка"
+            : Extension.Length == 0 ? "Файл" : $"Файл {Extension}";
+
+        public string Color => Entry.IsDirectory ? "#3B82F6" : Extension switch
+        {
+            "XLS" or "XLSX" or "CSV" => "#059669",
+            "PDF" => "#EF4444",
+            "PPT" or "PPTX" => "#EA6B30",
+            "DOC" or "DOCX" => "#356AE6",
+            "PNG" or "JPG" or "SVG" => "#8B5CF6",
+            _ => "#64748B"
+        };
+
+        public string Shape => Entry.IsDirectory
+            ? "M1,6 Q1,3 4,3 H9 L12,6 H20 Q23,6 23,9 V18 Q23,21 20,21 H4 Q1,21 1,18 Z"
+            : "M4,4 Q4,1 7,1 H15 L21,7 V20 Q21,23 18,23 H7 Q4,23 4,20 Z";
+
+        public string Highlight => Entry.IsDirectory
+            ? "M1,10 Q1,8 4,8 H20 Q23,8 23,10 V18 Q23,21 20,21 H4 Q1,21 1,18 Z"
+            : "M15,1 V7 H21 Z";
+
+        public string Detail => Entry.IsDirectory ? "M0,0" : "M8,12 H17 M8,16 H15";
+
         public string Size => Entry.Size switch
         {
             null => "—",

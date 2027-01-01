@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-
+using Avalonia.Layout;
 using Avalonia.Media;
 using SentinelPath.Core;
 using static SentinelPath.Desktop.Ui;
@@ -14,16 +14,18 @@ internal sealed partial class Shell
 
     private async void Navigate(string path)
     {
-        var up = ActionButton("↑  Выше", () => Guard(() => Navigate(Directory.GetParent(path)?.FullName ?? "")));
+        var up = Tool(Up, "На уровень выше", () => Guard(() => Navigate(Directory.GetParent(path)?.FullName ?? "")));
         up.IsEnabled = path.Length > 0;
-        var address = new TextBox { Text = path, PlaceholderText = "Диски и тома" };
+        var address = new TextBox { Text = path, PlaceholderText = "Диски", InnerLeftContent = Leading(Folder) };
+        var filter = new TextBox { PlaceholderText = "Поиск в папке", InnerLeftContent = Leading(Search), Width = 232 };
         void Go() => Navigate(address.Text ?? "");
         address.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter) Go(); };
-        var toolbar = GridOf("Auto,10,Auto,10,*,10,Auto", "*", ActionButton("Диски", () => Navigate("")),
-            new Border(), up, new Border(), address, new Border(), ActionButton("Перейти", Go, "primary"));
-        var pane = new ContentControl { Content = Label("Загрузка…", 15, Muted) };
-        var body = GridOf("*", "Auto,18,*", toolbar, new Border(), Box(pane));
-        Page("Проводник", "Только просмотр. Выберите папку, чтобы открыть её.", body, "files");
+        var toolbar = GridOf("Auto,12,*,10,Auto", "*",
+            Row(7, Tool(Drive, "Все диски", () => Navigate("")), up, Tool(Refresh, "Обновить", () => Navigate(path))),
+            new Border(), address, new Border(), ActionButton("Перейти", Go, "primary"));
+        var pane = new ContentControl { Content = Label("Загрузка…", 15, Muted), HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var body = GridOf("*", "Auto,20,*", toolbar, new Border(), Card(pane));
+        Page("Проводник", "", body, "files", filter);
         var revision = _revision;
         using var source = _loading = new CancellationTokenSource();
         try
@@ -31,7 +33,7 @@ internal sealed partial class Shell
             var entries = _demo ? DemoEntries(path) : await Session.BrowseAsync(path, source.Token);
             if (revision != _revision) return;
             _path = path;
-            pane.Content = Browser(entries);
+            pane.Content = Browser(entries, filter);
         }
         catch (Exception ex)
         {
@@ -45,19 +47,17 @@ internal sealed partial class Shell
         }
     }
 
-    private Grid Browser(IReadOnlyList<Entry> entries)
+    private const string FileColumns = "*,148,100";
+
+    private Grid Browser(IReadOnlyList<Entry> entries, TextBox filter)
     {
-        var filter = new TextBox { PlaceholderText = "Поиск в текущей папке", Width = 245 };
-        var count = Label($"Объектов  ·  {entries.Count}", 14, Muted, true);
-        var tools = GridOf("*,Auto", "*", count, filter);
-        var header = GridOf("*,120,104,24", "*", Label("Название", 13, Muted, true),
-            Label("Тип", 13, Muted, true), Label("Размер", 13, Muted, true));
-        header.Margin = new Thickness(12, 0);
+        var header = TableHeader(FileColumns, "Название", "Тип", "Размер");
         var list = new ListBox
         {
-            Background = Brushes.White, ItemsSource = entries, BorderThickness = new(0),
+            Background = Brushes.White, BorderThickness = new(0), Padding = new(0),
             ItemTemplate = new FuncDataTemplate<Entry>((entry, _) => EntryView(entry))
         };
+        list.Classes.Add("files");
         list.KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter && list.SelectedItem is Entry { IsDirectory: true } item)
@@ -66,37 +66,65 @@ internal sealed partial class Shell
                 Navigate(item.Path);
             }
         };
-        var empty = Label("Здесь пока пусто", 16, Muted);
-        empty.IsVisible = entries.Count == 0;
-        filter.TextChanged += (_, _) =>
+        var empty = Label("", 16, Muted);
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
+        var count = Label("", 13, Muted);
+        var selected = Label("", 13, Active, true);
+        list.SelectionChanged += (_, _) => selected.Text = list.SelectedItem == null ? "" : "Выбрано  ·  1";
+        void Filter()
         {
-            var results = entries.Where(x => x.Name.Contains(filter.Text ?? "", StringComparison.OrdinalIgnoreCase)).ToArray();
+            var results = string.IsNullOrEmpty(filter.Text) ? entries :
+                entries.Where(x => x.Name.Contains(filter.Text, StringComparison.OrdinalIgnoreCase)).ToArray();
             list.ItemsSource = results;
-            count.Text = $"Объектов  ·  {results.Length}";
-            empty.Text = "Ничего не найдено";
-            empty.IsVisible = results.Length == 0;
+            count.Text = $"Объектов  ·  {results.Count}";
+            empty.Text = entries.Count == 0 ? "Папка пуста" : "Ничего не найдено";
+            empty.IsVisible = results.Count == 0;
+        }
+        filter.TextChanged += (_, _) => Filter();
+        Filter();
+        if (_demo) list.SelectedIndex = 2;
+        var footer = new Border
+        {
+            Child = GridOf("*,Auto", "*", count, selected), BorderThickness = new(0, 1, 0, 0),
+            BorderBrush = Brush.Parse(Line), Padding = new(20, 0), Background = Brush.Parse("#FAFBFD")
         };
-        return GridOf("*", "Auto,26,Auto,10,*", tools, new Border(), header, new Border(),
-            new Panel { Children = { list, empty } });
+        return GridOf("*", "Auto,*,42", header, new Panel { Children = { list, empty } }, footer);
     }
 
     private Control EntryView(Entry item)
     {
-        var name = Label(item.Name, 15, Ink, true);
-        name.TextTrimming = TextTrimming.CharacterEllipsis;
-        name.TextWrapping = TextWrapping.NoWrap;
-        ToolTip.SetTip(name, item.Name);
-        var icon = item.IsDirectory ? Icon(Folder, Sea, 21) : Icon(Ui.File, "#7591AE", 19);
-        var row = GridOf("32,*,120,104,24", "*", icon, name,
-            Label(item.IsDirectory ? "Папка" : "Файл", 14, Muted),
-            Label(SizeText(item.Size), 14, Muted), Label(item.IsDirectory ? "›" : "", 20, Sea));
-        row.Margin = new Thickness(0, 6);
+        var (icon, type) = FileIcon(item);
+        var name = GridOf("28,12,*", "*", icon, new Border(), CompactLabel(item.Name));
+        var row = GridOf(FileColumns, "*", name, Label(type, 14, Muted), Label(SizeText(item.Size), 14, Muted));
+        var hitArea = new Border { Background = Brushes.Transparent, Child = row, Height = 55, Padding = new(20, 0) };
+        if (item.IsDirectory)
+            hitArea.DoubleTapped += (_, _) => Navigate(item.Path);
+        return hitArea;
+    }
+
+    private static (Control, string) FileIcon(Entry item)
+    {
         if (item.IsDirectory)
         {
-            row.Tapped += (_, _) => Navigate(item.Path);
-            row.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+            var layers = new Panel { Width = 26, Height = 24, VerticalAlignment = VerticalAlignment.Center };
+            var tab = Glyph("M1 4Q1 2 4 2H10L13 5H23Q26 5 26 8V19Q26 22 23 22H4Q1 22 1 19Z", "#3776EA", 26);
+            var folder = Box(new Border(), "#62A7FF", 0, 3);
+            folder.Background = WelcomeArt.Gradient("#82C4FF", "#438AFF");
+            folder.Margin = new Thickness(0, 8, 0, 2);
+            layers.Children.Add(tab);
+            layers.Children.Add(folder);
+            return (layers, "Папка");
         }
-        return row;
+        var (color, type) = Path.GetExtension(item.Name).ToLowerInvariant() switch
+        {
+            ".pdf" => ("#EA5366", "Документ PDF"),
+            ".xls" or ".xlsx" or ".csv" => ("#12A579", "Таблица"),
+            ".doc" or ".docx" or ".rtf" => ("#3776EA", "Документ"),
+            ".jpg" or ".jpeg" or ".png" or ".svg" => ("#9464E4", "Изображение"),
+            ".zip" or ".7z" or ".rar" => ("#DD860C", "Архив"),
+            _ => ("#7787A8", "Файл")
+        };
+        return (Glyph("M5 1H14L21 8V21Q21 23 19 23H5Q3 23 3 21V3Q3 1 5 1Z M13 3V9H19Z M7 12V14H17V12Z M7 16V18H14V16Z", color, 23), type);
     }
 
     private static string SizeText(long? size) => size switch

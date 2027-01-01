@@ -27,6 +27,7 @@ jobs:
       - run: dotnet restore MyAdminExplorer.sln
       - run: dotnet build MyAdminExplorer.sln -c Release --no-restore
       - run: dotnet test MyAdminExplorer.Tests -c Release --no-build
+      - run: dotnet test SentinelPath.UiTests -c Release --no-build
 
   package:
     needs: verify

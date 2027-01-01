@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SentinelPath.Core", "Sentin
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SentinelPath.Avalonia", "SentinelPath.Avalonia\SentinelPath.Avalonia.csproj", "{EB0253C7-4E55-4F45-B1F9-CE2B09839E45}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SentinelPath.UiTests", "SentinelPath.UiTests\SentinelPath.UiTests.csproj", "{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{EB0253C7-4E55-4F45-B1F9-CE2B09839E45}.Release|x64.Build.0 = Release|Any CPU
 		{EB0253C7-4E55-4F45-B1F9-CE2B09839E45}.Release|x86.ActiveCfg = Release|Any CPU
 		{EB0253C7-4E55-4F45-B1F9-CE2B09839E45}.Release|x86.Build.0 = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|x64.Build.0 = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Debug|x86.Build.0 = Debug|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|x64.ActiveCfg = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|x64.Build.0 = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|x86.ActiveCfg = Release|Any CPU
+		{EC3E824C-29EE-4CBE-950C-1D3CD9DAC44F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

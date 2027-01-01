@@ -18,4 +18,4 @@ Both clients share the current OS user's profile. Before upgrading from 2.x, clo
 
 ## Build from source
 
-Install .NET 10 SDK, run `dotnet restore MyAdminExplorer.sln`, then `dotnet build MyAdminExplorer.sln -c Release --no-restore` and `dotnet test MyAdminExplorer.Tests -c Release --no-build`. See the [contribution guide](CONTRIBUTING.md) and [MIT license](LICENSE).
+Install .NET 10 SDK, run `dotnet restore MyAdminExplorer.sln`, then `dotnet build MyAdminExplorer.sln -c Release --no-restore` and `dotnet test MyAdminExplorer.sln -c Release --no-build`. See the [contribution guide](CONTRIBUTING.md) and [MIT license](LICENSE).

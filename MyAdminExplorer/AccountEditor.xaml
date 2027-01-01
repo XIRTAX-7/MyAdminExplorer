@@ -3,12 +3,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" x:Name="Heading" FontWeight="SemiBold" FontSize="18" TextTrimming="CharacterEllipsis"/>
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,20,0,0" LastChildFill="False">
             <Button x:Name="SaveButton" Style="{StaticResource Primary}" Content="Сохранить" Click="Save"/>
-            <Button x:Name="DeleteButton" Content="Удалить" Background="#FCECEA" Foreground="#A22820" Click="Delete" DockPanel.Dock="Right"/>
+            <Button x:Name="DeleteButton" Content="Удалить" Style="{StaticResource Danger}" Click="Delete" DockPanel.Dock="Right"/>
         </DockPanel>
         <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="Form" Margin="0,0,8,0">
+            <StackPanel x:Name="Form" Margin="0,0,4,0">
                 <TextBlock Text="Логин" Style="{StaticResource Label}"/>
                 <TextBox x:Name="Login" AutomationProperties.Name="Логин пользователя"/>
                 <TextBlock x:Name="PasswordHint" Style="{StaticResource Label}" TextWrapping="Wrap"/>

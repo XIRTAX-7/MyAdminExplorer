@@ -29,6 +29,7 @@ public partial class MainWindow
                 var size = sizes[Array.IndexOf(names, name)];
                 return new Entry(name, Path.Combine(folder, name), !size.HasValue, size);
             }));
+            window.Files.SelectedIndex = 1;
             Capture(window.Surface, directory, "explorer");
 
             window.ShowPane(window.AccountsPane, window.AccountsTab);
@@ -41,8 +42,8 @@ public partial class MainWindow
 
         private static void Capture(FrameworkElement surface, string directory, string page)
         {
-            const int width = 1100;
-            const int height = 740;
+            const int width = 1160;
+            const int height = 760;
             surface.Measure(new Size(width, height));
             surface.Arrange(new Rect(0, 0, width, height));
             surface.UpdateLayout();

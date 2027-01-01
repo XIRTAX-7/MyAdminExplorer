@@ -19,17 +19,19 @@ internal sealed partial class Shell : Window
     private string UserName => _demo ? "anna" : Session.Login;
     private bool Administrator => _demo || Session.IsAdmin;
 
-    public Shell(string? output)
+    internal Shell(string? output, DesktopSession? session = null)
     {
         Title = "SentinelPath";
-        Width = 1100;
-        Height = 720;
+        using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://SentinelPath.Avalonia/Assets/SentinelPath.ico"));
+        Icon = new WindowIcon(stream);
+        Width = 1160;
+        Height = 760;
         MinWidth = 880;
         MinHeight = 610;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = Brush.Parse("#F3F6FA");
+        Background = Brush.Parse(Surface);
         _demo = output != null;
-        if (output == null) _session = new DesktopSession();
+        if (output == null) _session = session ?? new DesktopSession();
         else Opened += async (_, _) => await CaptureAsync(output);
         ShowLogin();
     }
@@ -55,7 +57,9 @@ internal sealed partial class Shell : Window
         catch (Exception ex) { Notify(ex.Message); }
     }
 
-    private static Control Logo() => Row(10, Icon(Shield, Mint, 29), Label("SentinelPath", 22, "#FFFFFF", true));
+    private static Control Logo(bool light = false) =>
+        Row(10, Box(Glyph(Shield, light ? Indigo : "White", 22), light ? "White" : Indigo, 7, 11),
+            Label("SentinelPath", 19, light ? "White" : Ink, true));
 
     private void ShowLogin()
     {
@@ -70,7 +74,7 @@ internal sealed partial class Shell : Window
             return;
         }
 
-        var login = new TextBox();
+        var login = new TextBox { InnerLeftContent = Leading(Person), PlaceholderText = "Введите логин" };
         var password = Password();
         var repeat = Password();
         var submit = ActionButton(setup ? "Создать администратора" : "Войти", () => Guard(() =>
@@ -84,27 +88,42 @@ internal sealed partial class Shell : Window
         submit.HorizontalAlignment = HorizontalAlignment.Stretch;
         submit.HorizontalContentAlignment = HorizontalAlignment.Center;
 
-        var form = Stack(18, Label(setup ? "Первый запуск" : "Вход в систему", 30, Ink, true),
-            Label(setup ? "Задайте логин и пароль администратора." : "Введите данные локальной учётной записи.", 15, Muted),
-            Field("Логин", login), Field(setup ? "Пароль от 8 символов" : "Пароль", password));
+        submit.Height = 46;
+        var heading = Label(setup ? "Первый запуск" : "Вход в систему", 27, Ink, true);
+        var form = Stack(18, heading);
+        if (setup) form.Children.Add(Label("Создайте учётную запись администратора.", 14, Muted));
+        form.Children.Add(Field("Логин", login));
+        form.Children.Add(Field(setup ? "Пароль от 8 символов" : "Пароль", password));
         if (setup) form.Children.Add(Field("Повторите пароль", repeat));
         form.Children.Add(_status);
         form.Children.Add(submit);
-        form.MaxWidth = 360;
-        form.Margin = new Thickness(32);
-        form.VerticalAlignment = VerticalAlignment.Center;
-        var welcome = GridOf("*", "Auto,*,Auto", Logo(),
-            Stack(22, Icon(Shield, Mint, 78), Label("Доступ к файлам\nпо вашим правилам", 32, "#FFFFFF", true),
-                Label("Управляйте доступом к папкам и временем работы пользователей.", 17, "#B3C4D8")),
-            Label("Локальное хранилище   /   Avalonia", 13, "#A4BACF"));
-        welcome.Children[1].VerticalAlignment = VerticalAlignment.Center;
-        ((StackPanel)welcome.Children[1]).Children[0].HorizontalAlignment = HorizontalAlignment.Left;
-        Content = Box(GridOf("46*,54*", "*", Box(welcome, Navy, 46, 0), new ScrollViewer { Content = form }), "#F3F6FA", 0, 0);
+        var card = Card(form, 34);
+        card.MaxWidth = 414;
+        card.Margin = new Thickness(26);
+        card.VerticalAlignment = VerticalAlignment.Center;
+
+        var welcome = GridOf("*", "Auto,*,Auto", Logo(true),
+            new Viewbox { Child = new WelcomeArt(), Stretch = Stretch.Uniform },
+            Stack(14, Label("Доступ к папкам", 33, "White", true),
+                Label("Задайте расписание и выберите, какие папки увидит каждый пользователь.", 17, "#E2E6FF")));
+        var accent = new Border
+        {
+            Padding = new Thickness(42, 42, 42, 60), Child = welcome,
+            Background = WelcomeArt.Gradient("#2F51E2", "#6C36DE")
+        };
+        Content = Box(GridOf("47*,53*", "*", accent, new ScrollViewer { Content = card }), Surface, 0, 0);
     }
 
     private Button Nav(string title, string shape, Action action, bool selected)
     {
-        var button = ActionButton(Row(14, Icon(shape, selected ? Mint : "#B9CADD"), Label(title, 15, "#E2EFF9", true)), action, "nav");
+        var color = selected ? Active : Muted;
+        var stripe = new Border
+        {
+            Width = 3, Height = 23, CornerRadius = new(3),
+            Background = selected ? Brush.Parse(Indigo) : Brushes.Transparent
+        };
+        var button = ActionButton(Row(11, stripe, Stroke(shape, color, 20), Label(title, 14, color, true)), action, "nav");
+        Avalonia.Automation.AutomationProperties.SetName(button, title);
         if (selected) button.Classes.Add("selected");
         return button;
     }
@@ -112,18 +131,36 @@ internal sealed partial class Shell : Window
     private void Page(string title, string hint, Control body, string section, Control? action = null)
     {
         Reset();
-        var nav = Stack(7, Nav("Проводник", Folder, () => Navigate(_path), section == "files"));
+        var nav = Stack(6, Nav("Проводник", Folder, () => Navigate(_path), section == "files"));
         if (Administrator) nav.Children.Add(Nav("Пользователи", People, () => Accounts(), section == "users"));
         nav.Children.Add(Nav("Пароль", Key, ChangePassword, section == "password"));
-        var sidebar = GridOf("*", "Auto,56,*,Auto", Logo(), new Border(), nav,
-            Stack(8, Label(UserName, 16, "#FFFFFF", true),
-                Label(Administrator ? "Администратор" : "Пользователь", 13, "#B9CADD"),
-                ActionButton("Выйти", () => { Session.SignOut(); ShowLogin(); }, "nav")));
-        var header = GridOf("*,Auto", "*", Stack(6, Label(title, 28, Ink, true), Label(hint, 14, Muted)), action ?? new Border());
+        var identity = Stack(4, CompactLabel(UserName, 15), Label(Administrator ? "Администратор" : "Пользователь", 12, Muted));
+        var profile = GridOf("38,11,*", "*", Avatar(UserName), new Border(), identity);
+        profile.Margin = new Thickness(7, 9);
+        var exitIcon = Stroke(Exit, "#BE123C", 19);
+        var logout = ActionButton(Row(10, exitIcon, new TextBlock
+        {
+            Text = "Выйти", FontWeight = FontWeight.SemiBold, FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center
+        }), () => { Session.SignOut(); ShowLogin(); }, "logout");
+        Avalonia.Automation.AutomationProperties.SetName(logout, "Выйти");
+        if (exitIcon is Viewbox { Child: Avalonia.Controls.Shapes.Path exitShape })
+            exitShape.Bind(Avalonia.Controls.Shapes.Shape.StrokeProperty, logout.GetObservable(ForegroundProperty));
+        var sidebar = GridOf("*", "Auto,44,*,Auto", Logo(), new Border(), nav,
+            Stack(11, new Border { Background = Brush.Parse(Line), Height = 1 }, profile,
+                logout));
+        var side = Box(sidebar, "White", 14, 0);
+        side.Padding = new Thickness(14, 28, 14, 17);
+        side.BorderThickness = new Thickness(0, 0, 1, 0);
+        side.BorderBrush = Brush.Parse(Line);
+        var heading = Stack(6, Label(title, 28, Ink, true));
+        if (hint.Length > 0) heading.Children.Add(Label(hint, 14, Muted));
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        var header = GridOf("*,Auto", "*", heading, action ?? new Border());
         var main = GridOf("*", "Auto,Auto,24,*", header, _status, new Border(), body);
         main.Margin = new Thickness(30);
         _status.Margin = new Thickness(0, 14, 0, 0);
-        Content = Box(GridOf("244,*", "*", Box(sidebar, Navy, 21, 0), main), "#F3F6FA", 0, 0);
+        Content = Box(GridOf("216,*", "*", side, main), Surface, 0, 0);
     }
 
     private void ChangePassword()
@@ -138,11 +175,11 @@ internal sealed partial class Shell : Window
             current.Text = password.Text = repeat.Text = "";
             Notify("Пароль изменён.", false);
         }), "primary");
-        var form = Box(Stack(18, Field("Текущий пароль", current), Field("Новый пароль от 8 символов", password),
+        var form = Card(Stack(20, Field("Текущий пароль", current), Field("Новый пароль от 8 символов", password),
             Field("Повторите пароль", repeat), change), padding: 24);
-        form.MaxWidth = 480;
+        form.VerticalAlignment = VerticalAlignment.Top;
         form.HorizontalAlignment = HorizontalAlignment.Left;
         form.Width = 460;
-        Page("Смена пароля", UserName, new ScrollViewer { Content = form }, "password");
+        Page("Смена пароля", "", new ScrollViewer { Content = form }, "password");
     }
 }
