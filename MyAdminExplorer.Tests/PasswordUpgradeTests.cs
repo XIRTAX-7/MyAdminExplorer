@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using MyAdminExplorer.Services;
+using SentinelPath.Core;
 using SentinelPath.Core.Security;
 using Xunit;
 
@@ -52,6 +53,30 @@ public class PasswordUpgradeTests
             if (!OperatingSystem.IsWindows() &&
                 !(OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("SENTINEL_TEST_KEYRING") == "1"))
                 Skip = "Requires Windows DPAPI or a disposable Linux keyring with SENTINEL_TEST_KEYRING=1.";
+        }
+    }
+
+    [SystemKeyStoreFact]
+    public void SharedProfileReopensWithSystemKeyAfterSignOut()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "profile.db");
+            DesktopSession Open() => new(path, new ProfileKeys(path, directory.FullName));
+            var first = Open();
+            var password = Guid.NewGuid().ToString();
+            first.SignIn("owner", password, true);
+            var backup = first.CreateBackup();
+            first.SignOut();
+            var second = Open();
+            second.SignIn("owner", password);
+            Assert.Equal(backup, Assert.Single(second.Backups()));
+            second.SignOut();
+        }
+        finally
+        {
+            directory.Delete(true);
         }
     }
 

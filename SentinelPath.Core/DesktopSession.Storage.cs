@@ -137,7 +137,9 @@ public sealed partial class DesktopSession
         var name = FormattableString.Invariant($"{DateTime.Now:yyyy-MM-dd_HH-mm-ss_fff}-{Guid.NewGuid().ToString("N")[..8]}.db");
         var path = Path.Combine(BackupDirectory, name);
         source.Backup(path);
-        Verified(new ProfileStore(path, _key));
+        var backup = new ProfileStore(path, _key);
+        backup.CheckIntegrity();
+        Verified(backup);
         return name;
     }
 
@@ -155,6 +157,7 @@ public sealed partial class DesktopSession
         try
         {
             var staged = new ProfileStore(temporary, _key);
+            staged.CheckIntegrity();
             Verified(staged);
             staged.Log(Event("Восстановление", name));
             Copy(Store);

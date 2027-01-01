@@ -97,6 +97,19 @@ public sealed class EncryptedProfileTests : IDisposable
     }
 
     [Fact]
+    public void CorruptBackupCannotReplaceLiveProfile()
+    {
+        var session = Session();
+        session.SignIn("owner", Password, true);
+        var name = session.CreateBackup();
+        var path = Path.Combine(_root.FullName, "backups", name);
+        using (var file = File.OpenWrite(path)) file.SetLength(file.Length / 2);
+        session.Save(Guest, Password, true);
+        Assert.Throws<InvalidDataException>(() => session.RestoreBackup(name, Password));
+        Assert.Equal(2, session.Users().Count);
+    }
+
+    [Fact]
     public void InterruptedPublicationRecoversAndMissingKeysNeverResetProfile()
     {
         var session = Session();

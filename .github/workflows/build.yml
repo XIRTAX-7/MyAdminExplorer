@@ -70,6 +70,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (!(Test-Path "output/e_sqlcipher.dll")) { throw "Нет SQLCipher" }
           $process = Start-Process "./output/$env:APP.exe" -ArgumentList '--screenshots', 'screens' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Ошибка запуска" }
           Copy-Item LICENSE,SQLCipher-LICENSE.md,README.md output/
@@ -77,6 +78,7 @@ jobs:
       - name: Проверка Linux
         if: runner.os == 'Linux'
         run: |
+          test -s output/libe_sqlcipher.so
           xvfb-run -a "./output/$APP" --screenshots screens
           cp LICENSE SQLCipher-LICENSE.md README.md output/
           tar -C output -czf "$ARCHIVE.tar.gz" .

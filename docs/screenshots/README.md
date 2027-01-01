@@ -15,8 +15,10 @@
 
 ## Linux x64
 
-Окно Avalonia из [сборки на Ubuntu 24.04](https://github.com/XIRTAX-7/MyAdminExplorer/actions/runs/53168156737/job/164644530295). Виртуальный дисплей Xvfb, графическая сессия X11.
+Окно Avalonia из [сборки на Ubuntu 24.04](https://github.com/XIRTAX-7/MyAdminExplorer/actions/runs/53171622573/job/164655530249). Виртуальный дисплей Xvfb, графическая сессия X11.
 
 ![Проводник Avalonia на Linux](avalonia-linux.png)
+
+![Журнал и копии Avalonia на Linux](avalonia-linux-security.png)
 
 [Руководство](../wiki/Home.md)

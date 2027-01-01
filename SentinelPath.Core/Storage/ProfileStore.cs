@@ -24,6 +24,15 @@ internal sealed class ProfileStore(string path, byte[] key)
         Run(_path, db => db.Events.OrderByDescending(row => row.Id).Take(200)
             .Select(row => new AuditEntry(row.Timestamp, row.Actor, row.Action, row.Target)).ToList());
 
+    internal void CheckIntegrity() => Run(_path, db =>
+    {
+        using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "PRAGMA integrity_check";
+        if (command.ExecuteScalar() as string != "ok")
+            throw new InvalidDataException("Проверка целостности базы не пройдена.");
+        return true;
+    });
+
     internal void Backup(string destination) =>
         CreateFile(Path.GetFullPath(destination), temp => Run(_path, db =>
         {
