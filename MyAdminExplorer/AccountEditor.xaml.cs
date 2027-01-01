@@ -8,9 +8,10 @@ namespace SentinelPath.Wpf;
 
 public partial class AccountEditor : UserControl
 {
+    private Account? _original;
     public event EventHandler? SaveRequested;
     public event EventHandler? DeleteRequested;
-    internal bool Creating { get; private set; }
+    public event EventHandler? CancelRequested;
     internal string Password => Secret.Password;
 
     public AccountEditor()
@@ -20,57 +21,61 @@ public partial class AccountEditor : UserControl
         EndHour.ItemsSource = Enumerable.Range(1, 24).Select(h => $"{h:00}:00");
     }
 
-    internal void Fill(Account? item, bool own)
+    internal void Clear()
     {
-        Creating = item is null;
+        _original = null;
+        Login.Clear();
+        Secret.Clear();
+        Forbidden.Clear();
+        Start.SelectedDate = End.SelectedDate = null;
+        Admin.IsChecked = false;
+        Parity.SelectedIndex = StartHour.SelectedIndex = EndHour.SelectedIndex = -1;
+    }
+
+    internal void Fill(Account? item)
+    {
+        _original = item;
         var user = item ?? new Account("", false, DateTime.Today, DateTime.Today.AddYears(1), 0, 24, 0, []);
-        Heading.Text = Creating ? "Новая учётная запись" : own ? "Ваш профиль · только чтение" : "Параметры доступа";
-        Form.IsEnabled = !own;
-        Login.IsReadOnly = !Creating;
+        Heading.Text = item == null ? "Новый пользователь" : "Настройка доступа";
+        Login.IsReadOnly = item != null;
         Login.Text = user.Login;
         Secret.Clear();
-        PasswordHint.Text = Creating ? "Пароль · от 8 символов" : "Новый пароль · оставьте пустым, чтобы сохранить старый";
-        Role.SelectedIndex = user.IsAdmin ? 1 : 0;
+        PasswordHint.Text = item == null ? "Пароль от 8 символов" : "Новый пароль (необязательно)";
+        Admin.IsChecked = user.IsAdmin;
         Parity.SelectedIndex = user.Parity;
         Start.SelectedDate = user.From;
         End.SelectedDate = user.To;
         StartHour.SelectedIndex = user.FromTime;
         EndHour.SelectedIndex = user.ToTime - 1;
         Forbidden.Text = string.Join(Environment.NewLine, user.Forbidden);
-        DeleteButton.Visibility = Creating || own ? Visibility.Collapsed : Visibility.Visible;
-        SaveButton.Visibility = own ? Visibility.Collapsed : Visibility.Visible;
+        DeleteButton.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
         Scroll.ScrollToHome();
-        if (Creating && IsVisible)
-        {
-            Login.Focus();
-        }
     }
 
     internal Account Read()
     {
-        if (Start.SelectedDate is not DateTime from || End.SelectedDate is not DateTime to)
+        var name = Login.Text.Trim();
+        if (Admin.IsChecked == true)
         {
-            throw new ArgumentException("Укажите обе даты доступа.");
+            return _original == null
+                ? new Account(name, true, DateTime.Today, DateTime.Today.AddYears(1), 0, 24, 0, [])
+                : _original with { IsAdmin = true };
         }
-
-        return new Account(Login.Text, Role.SelectedIndex == 1, from, to, StartHour.SelectedIndex,
+        if (Start.SelectedDate is not DateTime from || End.SelectedDate is not DateTime to)
+            throw new ArgumentException("Укажите обе даты.");
+        return new Account(name, false, from, to, StartHour.SelectedIndex,
             EndHour.SelectedIndex + 1, Parity.SelectedIndex,
-            Forbidden.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+            Forbidden.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private void RoleChanged(object sender, SelectionChangedEventArgs e)
+    private void RoleChanged(object sender, RoutedEventArgs e)
     {
-        var admin = Role.SelectedIndex == 1;
-        foreach (var field in new Control[] { Parity, Start, End, StartHour, EndHour, Forbidden })
-        {
-            field.IsEnabled = !admin;
-        }
-
-        RulesHint.Text = !admin
-            ? "Запреты · полный путь или имя папки в каждой строке"
-            : "У администратора нет ограничений по времени и папкам в SentinelPath.";
+        var admin = Admin.IsChecked == true;
+        Restrictions.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
+        Warning.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Save(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
     private void Delete(object sender, RoutedEventArgs e) => DeleteRequested?.Invoke(this, EventArgs.Empty);
+    private void Cancel(object sender, RoutedEventArgs e) => CancelRequested?.Invoke(this, EventArgs.Empty);
 }

@@ -8,17 +8,13 @@
 | --- | --- |
 | ![Вход](avalonia-login.png) | ![Вход](wpf-login.png) |
 | ![Проводник](avalonia-explorer.png) | ![Проводник](wpf-explorer.png) |
-| ![Пользователи](avalonia-users.png) | ![Редактор](wpf-users.png) |
-
-## Настройки в Avalonia
-
-![Правила доступа](avalonia-access.png)
-
-![Пароль](avalonia-password.png)
+| ![Пользователи Avalonia](avalonia-users.png) | ![Пользователи WPF](wpf-users.png) |
+| ![Доступ Avalonia](avalonia-access.png) | ![Доступ WPF](wpf-access.png) |
+| ![Пароль Avalonia](avalonia-password.png) | ![Пароль WPF](wpf-password.png) |
 
 ## Linux x64
 
-Окно Avalonia из [сборки на Ubuntu 24.04](https://github.com/XIRTAX-7/MyAdminExplorer/actions/runs/53166696346/job/164639689550). Виртуальный дисплей Xvfb, графическая сессия X11.
+Окно Avalonia из [сборки на Ubuntu 24.04](https://github.com/XIRTAX-7/MyAdminExplorer/actions/runs/53168156737/job/164644530295). Виртуальный дисплей Xvfb, графическая сессия X11.
 
 ![Проводник Avalonia на Linux](avalonia-linux.png)
 

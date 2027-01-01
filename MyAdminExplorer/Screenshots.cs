@@ -1,4 +1,4 @@
-using System;
+using SentinelPath.Preview;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -15,29 +15,22 @@ public partial class MainWindow
         {
             Directory.CreateDirectory(directory);
             var window = new MainWindow(new DesktopSession(Path.Combine(directory, "preview.txt")), true);
-            window.Login.Text = "admin";
             Capture(window.Surface, directory, "login");
 
-            window.ShowNavigation("admin", true);
+            window.ShowNavigation(PreviewData.Login, true);
             window.ShowPane(window.ExplorerPane, window.ExplorerTab);
-            const string folder = @"C:\Проекты\Мастерская";
-            string[] names = ["Архив", "Документы", "Исследования", "Макеты", "Материалы", "Фотографии",
-                "Бюджет.xlsx", "Инструкция.pdf", "Обзор проекта.pptx", "План работ.docx"];
-            long?[] sizes = [null, null, null, null, null, null, 15900, 47652, 8527600, 48399];
-            window.ListFiles(folder, Array.ConvertAll(names, name =>
-            {
-                var size = sizes[Array.IndexOf(names, name)];
-                return new Entry(name, Path.Combine(folder, name), !size.HasValue, size);
-            }));
-            window.Files.SelectedIndex = 1;
+            window.ListFiles(PreviewData.Folder, PreviewData.DemoEntries(PreviewData.Folder));
+            window.Files.SelectedIndex = 2;
             Capture(window.Surface, directory, "explorer");
 
+            var users = PreviewData.DemoAccounts();
             window.ShowPane(window.AccountsPane, window.AccountsTab);
-            var example = new Account("anna", false, new DateTime(2027, 1, 1), new DateTime(2027, 12, 31),
-                9, 18, 0, [@"C:\Проекты\Финансы", "Архив"]);
-            window.ListUsers([example with { Login = "admin", IsAdmin = true, Forbidden = [] },
-                example, example with { Login = "ivan" }, example with { Login = "maria" }]);
+            window.AccountsPane.ShowUsers(window._session, users, PreviewData.Login);
             Capture(window.Surface, directory, "users");
+            window.AccountsPane.Edit(users[1]);
+            Capture(window.Surface, directory, "access");
+            window.ShowPane(window.PasswordPane, window.PasswordTab);
+            Capture(window.Surface, directory, "password");
         }
 
         private static void Capture(FrameworkElement surface, string directory, string page)

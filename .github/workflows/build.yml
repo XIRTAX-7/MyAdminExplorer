@@ -28,6 +28,9 @@ jobs:
       - run: dotnet build MyAdminExplorer.sln -c Release --no-restore
       - run: dotnet test MyAdminExplorer.Tests -c Release --no-build
       - run: dotnet test SentinelPath.UiTests -c Release --no-build
+      - name: Проверка сценариев WPF
+        if: runner.os == 'Windows'
+        run: dotnet run --project SentinelPath.WpfChecks -c Release --no-build
 
   package:
     needs: verify
@@ -69,7 +72,7 @@ jobs:
       - name: Проверка снимков интерфейса
         shell: pwsh
         run: |
-          foreach ($page in 'login','users','explorer') {
+          foreach ($page in 'login','users','explorer','access','password') {
             $file = Get-Item ("screens/${{ matrix.ui }}-$page.png".ToLowerInvariant())
             if ($file.Length -lt 5000) { throw "Пустой снимок" }
           }

@@ -25,6 +25,11 @@ public partial class MainWindow : Window
     {
         _session = session;
         InitializeComponent();
+        AccountsPane.Notice += (message, error) =>
+        {
+            Notice.Foreground = error ? Brushes.Firebrick : (Brush)FindResource("Accent");
+            Notice.Text = message;
+        };
         ShowLogin(!preview && session.NeedsSetup);
         Loaded += (_, _) => Login.Focus();
         Closed += (_, _) => _request?.Cancel();
@@ -37,13 +42,13 @@ public partial class MainWindow : Window
         Current.Clear();
         NewPassword.Clear();
         ConfirmPassword.Clear();
-        Accounts.ItemsSource = null;
+        AccountsPane.Clear();
         _entries = [];
         Search.Clear();
         Files.ItemsSource = null;
         Location.Clear();
         _folder = "";
-        Editor.Fill(null, false);
+
 
         foreach (var view in new FrameworkElement[] { LoginPane, ExplorerPane, AccountsPane, PasswordPane })
         {
@@ -61,13 +66,12 @@ public partial class MainWindow : Window
         ShowPane(LoginPane, null);
         Identity.Text = "";
         Role.Text = "";
-        Rail.Width = new GridLength(0.85, GridUnitType.Star);
+        Rail.Width = new GridLength(47d / 53, GridUnitType.Star);
         Navigation.Visibility = Visibility.Collapsed;
         Welcome.Visibility = Visibility.Visible;
         LoginTitle.Text = setup ? "Первый запуск" : "Вход в систему";
-        LoginHint.Text = setup
-            ? "Создайте администратора. Введите логин и пароль длиной от 8 символов."
-            : "Используйте локальную учётную запись.";
+        LoginHint.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
+        SecretLabel.Text = setup ? "Пароль от 8 символов" : "Пароль";
         Confirmation.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
         Submit.Content = setup ? "Создать администратора" : "Войти";
         Login.Clear();
@@ -159,66 +163,7 @@ public partial class MainWindow : Window
         {
             var users = _session.Users();
             ShowPane(AccountsPane, AccountsTab);
-            ListUsers(users);
-        }
-        catch (Exception error)
-        {
-            Error(error);
-        }
-    }
-
-    private void ListUsers(IReadOnlyList<Account> users, string? selected = null)
-    {
-        Accounts.ItemsSource = users;
-        Accounts.SelectedItem = users.FirstOrDefault(u => u.Login == selected)
-            ?? users.FirstOrDefault(u => u.Login != Identity.Text) ?? users.FirstOrDefault();
-    }
-
-    private void SelectUser(object sender, SelectionChangedEventArgs e)
-    {
-        Notice.Text = "";
-        if (Accounts.SelectedItem is Account account)
-        {
-            Editor.Fill(account, account.Login == Identity.Text);
-        }
-    }
-
-    private void CreateUser(object sender, RoutedEventArgs e)
-    {
-        Notice.Text = "";
-        Accounts.SelectedItem = null;
-        Editor.Fill(null, false);
-    }
-
-    private void SaveUser(object? sender, EventArgs e)
-    {
-        try
-        {
-            var account = Editor.Read();
-            _session.Save(account, Editor.Password, Editor.Creating);
-            ListUsers(_session.Users(), account.Login);
-            Success("Учётная запись сохранена.");
-        }
-        catch (Exception error)
-        {
-            Error(error);
-        }
-    }
-
-    private void DeleteUser(object? sender, EventArgs e)
-    {
-        if (Accounts.SelectedItem is not Account account ||
-            MessageBox.Show(this, $"Удалить учётную запись «{account.Login}»?", "Удаление пользователя",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            return;
-        }
-
-        try
-        {
-            _session.Delete(account.Login);
-            ListUsers(_session.Users());
-            Success("Учётная запись удалена.");
+            AccountsPane.ShowUsers(_session, users, _session.Login);
         }
         catch (Exception error)
         {
@@ -240,7 +185,11 @@ public partial class MainWindow : Window
         Notice.Text = "";
         _entries = [];
         Search.Clear();
-        Summary.Text = "Загрузка…";
+        Summary.Text = "";
+        EmptyFolder.Text = "Загрузка…";
+        RetryRoots.Visibility = Visibility.Collapsed;
+        Search.IsEnabled = false;
+        Location.Text = path;
         Files.ItemsSource = null;
         try
         {
@@ -254,7 +203,8 @@ public partial class MainWindow : Window
         {
             if (!request.IsCancellationRequested)
             {
-                Summary.Text = "Папка недоступна.";
+                EmptyFolder.Text = "";
+                RetryRoots.Visibility = Visibility.Visible;
                 Location.Text = _folder;
                 Error(error);
             }
@@ -271,6 +221,7 @@ public partial class MainWindow : Window
     private void ListFiles(string path, IReadOnlyList<Entry> entries)
     {
         Location.Text = _folder = path;
+        Search.IsEnabled = true;
         UpButton.IsEnabled = path.Length > 0;
         _entries = entries;
         ApplyFilter();
@@ -280,14 +231,17 @@ public partial class MainWindow : Window
 
     private void ApplyFilter()
     {
-        var rows = _entries.Where(e => e.Name.Contains(Search.Text, StringComparison.CurrentCultureIgnoreCase))
+        var rows = _entries.Where(e => e.Name.Contains(Search.Text, StringComparison.OrdinalIgnoreCase))
             .Select(e => new FileRow(e)).ToArray();
         Files.ItemsSource = rows;
-        Summary.Text = rows.Length == 0
-            ? Search.Text.Length > 0 ? "Совпадений нет" : "Нет доступных объектов"
-            : $"Папки — {rows.Count(r => r.Entry.IsDirectory):N0}     •     Файлы — {rows.Count(r => !r.Entry.IsDirectory):N0}";
+        Summary.Text = $"Объектов  ·  {rows.Length}";
+        EmptyFolder.Text = rows.Length > 0 ? "" : _entries.Count == 0 ? "Папка пуста" : "Ничего не найдено";
     }
 
+    private void FileSelected(object sender, SelectionChangedEventArgs e) =>
+        SelectionCount.Text = Files.SelectedItem == null ? "" : "Выбрано  ·  1";
+
+    private async void RefreshFolder(object sender, RoutedEventArgs e) => await BrowseAsync(_folder);
     private async void Roots(object sender, RoutedEventArgs e) => await BrowseAsync("");
     private async void Up(object sender, RoutedEventArgs e) =>
         await BrowseAsync(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_folder)) ?? "");
@@ -333,39 +287,36 @@ public partial class MainWindow : Window
 
     private sealed record FileRow(Entry Entry)
     {
-        private string Extension => Path.GetExtension(Entry.Name).TrimStart('.').ToUpperInvariant();
+        private (string Color, string Kind) Icon => Entry.IsDirectory
+            ? ("#3776EA", "Папка")
+            : Path.GetExtension(Entry.Name).ToLowerInvariant() switch
+            {
+                ".pdf" => ("#EA5366", "Документ PDF"),
+                ".xls" or ".xlsx" or ".csv" => ("#12A579", "Таблица"),
+                ".doc" or ".docx" or ".rtf" => ("#3776EA", "Документ"),
+                ".jpg" or ".jpeg" or ".png" or ".svg" => ("#9464E4", "Изображение"),
+                ".zip" or ".7z" or ".rar" => ("#DD860C", "Архив"),
+                _ => ("#7787A8", "Файл")
+            };
 
-        public string Kind => Entry.IsDirectory
-            ? Path.GetPathRoot(Entry.Path) == Entry.Path ? "Диск" : "Папка"
-            : Extension.Length == 0 ? "Файл" : $"Файл {Extension}";
-
-        public string Color => Entry.IsDirectory ? "#3B82F6" : Extension switch
-        {
-            "XLS" or "XLSX" or "CSV" => "#059669",
-            "PDF" => "#EF4444",
-            "PPT" or "PPTX" => "#EA6B30",
-            "DOC" or "DOCX" => "#356AE6",
-            "PNG" or "JPG" or "SVG" => "#8B5CF6",
-            _ => "#64748B"
-        };
+        public string Color => Icon.Color;
+        public string Kind => Icon.Kind;
 
         public string Shape => Entry.IsDirectory
-            ? "M1,6 Q1,3 4,3 H9 L12,6 H20 Q23,6 23,9 V18 Q23,21 20,21 H4 Q1,21 1,18 Z"
-            : "M4,4 Q4,1 7,1 H15 L21,7 V20 Q21,23 18,23 H7 Q4,23 4,20 Z";
+            ? "M1 4Q1 2 4 2H10L13 5H24Q27 5 27 8V19Q27 22 24 22H4Q1 22 1 19Z"
+            : "M6 1H15L22 8V21Q22 23 20 23H6Q4 23 4 21V3Q4 1 6 1Z M14 3V9H20Z M8 12V14H18V12Z M8 16V18H15V16Z";
 
-        public string Highlight => Entry.IsDirectory
-            ? "M1,10 Q1,8 4,8 H20 Q23,8 23,10 V18 Q23,21 20,21 H4 Q1,21 1,18 Z"
-            : "M15,1 V7 H21 Z";
-
-        public string Detail => Entry.IsDirectory ? "M0,0" : "M8,12 H17 M8,16 H15";
+        public string? Highlight => Entry.IsDirectory
+            ? "M1 11Q1 8 4 8H24Q27 8 27 11V20Q27 23 24 23H4Q1 23 1 20Z"
+            : null;
 
         public string Size => Entry.Size switch
         {
             null => "—",
-            < 1024 => $"{Entry.Size} Б",
-            < 1048576 => $"{Entry.Size / 1024d:N1} КБ",
-            < 1073741824 => $"{Entry.Size / 1048576d:N1} МБ",
-            _ => $"{Entry.Size / 1073741824d:N1} ГБ",
+            >= 1073741824 => $"{Entry.Size / 1073741824d:0.#} ГБ",
+            >= 1048576 => $"{Entry.Size / 1048576d:0.#} МБ",
+            >= 1024 => $"{Entry.Size / 1024d:0.#} КБ",
+            _ => $"{Entry.Size} Б"
         };
     }
 }

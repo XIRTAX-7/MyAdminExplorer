@@ -12,6 +12,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <Compile Include="../Shared/PreviewData.cs" Link="PreviewData.cs" />
     <ProjectReference Include="../SentinelPath.Core/SentinelPath.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -6,7 +6,7 @@
         <Setter Property="BorderBrush" Value="#D0D9E7"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="12,7"/>
-        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="MinHeight" Value="42"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
@@ -39,7 +39,29 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="PasswordBox" BasedOn="{StaticResource Field}"/>
+    <Style x:Key="Leading" TargetType="Path">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="13,0,0,0"/>
+        <Setter Property="Stroke" Value="#71809B"/>
+        <Setter Property="StrokeThickness" Value="1.5"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource Field}">
+        <Setter Property="Padding" Value="44,7,12,7"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border CornerRadius="9" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" BorderThickness="1">
+                        <Grid>
+                            <Path Style="{StaticResource Leading}" Data="M5,8 V6 A4,4 0 0 1 13,6 V8 M4,8 H14 Q15,8 15,9 V16 H3 V9 Q3,8 4,8 Z M9,11 V13"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="ComboBox" BasedOn="{StaticResource Field}">
         <Setter Property="Padding" Value="11,6"/>
         <Setter Property="Template">
@@ -116,6 +138,37 @@
                             <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" StaysOpen="False"/>
                         </Grid>
                     </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="#18233A"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Border x:Name="Mark" Width="20" Height="20" BorderThickness="1" CornerRadius="4" Background="White" BorderBrush="#71809B">
+                            <Path x:Name="Tick" Data="M0,5 L4,9 12,0" Stroke="White" StrokeThickness="2"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Border>
+                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Background" Value="#4F46E5"/>
+                            <Setter TargetName="Mark" Property="BorderBrush" Value="#4F46E5"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Mark" Property="BorderBrush" Value="#4338CA"/>
+                            <Setter TargetName="Mark" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Mark" Property="BorderBrush" Value="#4338CA"/>
+                            <Setter TargetName="Mark" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

@@ -5,9 +5,6 @@
     Width="1160" Height="760" MinWidth="936" MinHeight="600" Background="#F5F7FB"
     WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14"
     Foreground="{StaticResource Ink}" UseLayoutRounding="True" Language="ru-RU">
-    <Window.Resources>
-        <local:InitialConverter x:Key="InitialConverter"/>
-    </Window.Resources>
     <Grid x:Name="Surface" Background="#F5F7FB">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Name="Rail" Width="0.85*"/>
@@ -16,28 +13,28 @@
         <local:WelcomeArt x:Name="Welcome"/>
         <Border x:Name="Navigation" Background="White" Padding="14,28,14,16" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Visibility="Collapsed">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,39">
-                    <Viewbox Width="37">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,41">
+                    <Viewbox Width="36">
                         <Canvas Width="64" Height="64">
                             <Rectangle Width="64" Height="64" RadiusX="16" RadiusY="16" Fill="{StaticResource Accent}"/>
                             <Path Data="{StaticResource Shield}" Fill="White"/>
                         </Canvas>
                     </Viewbox>
-                    <TextBlock Text="SentinelPath" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    <TextBlock Text="SentinelPath" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Line}" Padding="5,20,0,14">
                         <DockPanel>
-                            <Border Width="37" Height="37" Background="{StaticResource Selected}" CornerRadius="20" Margin="0,0,10,0">
+                            <Border Width="37" Height="38" Background="#E6E5FF" CornerRadius="20" Margin="0,0,10,0">
                                 <TextBlock x:Name="Initial" Foreground="{StaticResource AccentInk}" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel>
-                                <TextBlock x:Name="Identity" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="Identity" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock x:Name="Role" Foreground="{StaticResource Muted}" Margin="0,3,0,0" FontSize="12"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <Button Style="{StaticResource Danger}" Click="SignOut" Margin="1,5,1,4" Height="44"
+                    <Button x:Name="Logout" Style="{StaticResource Danger}" Click="SignOut" Margin="0,5,0,1" Height="40"
                             FontSize="14" FontWeight="SemiBold" BorderBrush="#FDA4AF" HorizontalContentAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource Icon}" Data="M9,3 H3 V17 H9 M8,10 H18 M14,6 L18,10 L14,14"/>
@@ -61,40 +58,62 @@
                     <Button x:Name="PasswordTab" Style="{StaticResource Nav}" Click="OpenPassword">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource Icon}" Data="M4,8 H16 V18 H4 Z M6,8 V6 A4,4 0 0 1 14,6 V8 M10,12 V14"/>
-                            <TextBlock Text="Смена пароля" Margin="12,0,0,0"/>
+                            <TextBlock Text="Пароль" Margin="12,0,0,0"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
             </DockPanel>
         </Border>
-        <DockPanel Grid.Column="1" Margin="30,28">
-            <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Margin="0,8,0,0" Foreground="#B43229" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+        <DockPanel Grid.Column="1" Margin="30">
+            <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Margin="0,8,0,0" Foreground="#B43229" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <Grid>
                 <ScrollViewer x:Name="LoginPane" VerticalScrollBarVisibility="Auto">
-                    <Border Style="{StaticResource Card}" MaxWidth="414" VerticalAlignment="Center" Padding="36,34">
+                    <Border Style="{StaticResource Card}" MaxWidth="414" VerticalAlignment="Center" Padding="34">
                         <StackPanel>
-                            <Border CornerRadius="13" Background="{StaticResource Selected}" Width="46" Height="46" HorizontalAlignment="Left" Margin="0,0,0,8"><Path Data="M3,10 H19 Q21,10 21,12 V20 Q21,22 19,22 H3 Q1,22 1,20 V12 Q1,10 3,10 M5,10 V7 A6,6 0 0 1 17,7 V10 M11,15 V18" Stroke="{StaticResource Accent}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            <TextBlock x:Name="LoginTitle" Text="Вход в систему" Style="{StaticResource Title}" Margin="0,7,0,0"/>
-                            <TextBlock x:Name="LoginHint" Style="{StaticResource Note}" Margin="0,8,0,12"/>
-                            <TextBlock Text="Логин" Style="{StaticResource Label}"/>
-                            <TextBox Height="45" x:Name="Login" AutomationProperties.Name="Логин"/>
-                            <TextBlock Text="Пароль" Style="{StaticResource Label}"/>
-                            <PasswordBox Height="45" x:Name="Secret" AutomationProperties.Name="Пароль"/>
+                            <TextBlock x:Name="LoginTitle" Style="{StaticResource Title}" FontSize="27"/>
+                            <TextBlock x:Name="LoginHint" Style="{StaticResource Note}" Margin="0,18,0,0" Text="Создайте учётную запись администратора."/>
+                            <TextBlock Text="Логин" Style="{StaticResource Label}" Margin="0,18,0,7"/>
+                            <Grid>
+                                <TextBox x:Name="Login" Padding="44,8,12,8" AutomationProperties.Name="Логин"/>
+                                <Path Style="{StaticResource Leading}" Data="M3,16 V15 Q3,11 9,11 Q15,11 15,15 V16 M6,6 A3,3 0 1 1 12,6 A3,3 0 1 1 6,6"/>
+                                <TextBlock Text="Введите логин" IsHitTestVisible="False" VerticalAlignment="Center" Margin="45,0,0,0" Foreground="#6A7993">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=Login}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <TextBlock x:Name="SecretLabel" Style="{StaticResource Label}" Margin="0,18,0,7"/>
+                            <PasswordBox x:Name="Secret" AutomationProperties.Name="Пароль"/>
                             <StackPanel x:Name="Confirmation">
-                                <TextBlock Text="Повторите пароль" Style="{StaticResource Label}"/>
-                                <PasswordBox Height="45" x:Name="Repeat" AutomationProperties.Name="Повторите пароль"/>
+                                <TextBlock Text="Повторите пароль" Style="{StaticResource Label}" Margin="0,18,0,7"/>
+                                <PasswordBox x:Name="Repeat" AutomationProperties.Name="Повторите пароль"/>
                             </StackPanel>
-                            <Button x:Name="Submit" Style="{StaticResource Primary}" Margin="0,25,0,0" Height="46" Click="SignIn" IsDefault="True"/>
+                            <Button x:Name="Submit" Style="{StaticResource Primary}" Margin="0,18,0,0" Height="46" Click="SignIn" IsDefault="True"/>
                         </StackPanel>
                     </Border>
                 </ScrollViewer>
                 <DockPanel x:Name="ExplorerPane" Visibility="Collapsed">
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
-                        <Grid DockPanel.Dock="Right" Width="230">
-                            <TextBox x:Name="Search" Padding="38,7,10,7" TextChanged="FilterFiles" AutomationProperties.Name="Поиск в папке"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,24" Height="42">
+                        <Grid DockPanel.Dock="Right" Width="232">
+                            <TextBox x:Name="Search" Padding="42,7,10,7" TextChanged="FilterFiles" AutomationProperties.Name="Поиск в папке"/>
                             <Path Data="M1,7 A6,6 0 1 1 13,7 A6,6 0 1 1 1,7 M12,12 L17,17" Stroke="{StaticResource Muted}" StrokeThickness="1.6"
                                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0" IsHitTestVisible="False"/>
-                            <TextBlock Text="Поиск в папке" Margin="40,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False">
+                            <TextBlock Text="Поиск в папке" Margin="45,0,0,0" VerticalAlignment="Center" Foreground="#8491A9" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -107,140 +126,117 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </Grid>
-                        <TextBlock Text="Проводник" Style="{StaticResource Title}"/>
+                        <TextBlock Text="Проводник" VerticalAlignment="Center" Style="{StaticResource Title}"/>
                     </DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-                        <Button Click="Roots" ToolTip="Диски" AutomationProperties.Name="Диски" Padding="10,7">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20" Height="42">
+                        <Button Click="Roots" ToolTip="Все диски" AutomationProperties.Name="Все диски" Foreground="{StaticResource Muted}" Width="42" Padding="10,7">
                             <Path Style="{StaticResource Icon}" Data="M2,10 L5,4 H15 L18,10 V16 H2 Z M2,10 H18 M13,13 H15"/>
                         </Button>
-                        <Button x:Name="UpButton" Click="Up" Margin="8,0" Padding="10,7" ToolTip="На уровень вверх" AutomationProperties.Name="На уровень вверх">
+                        <Button x:Name="UpButton" Click="Up" Margin="7,0" Padding="10,7" Foreground="{StaticResource Muted}" Width="42" ToolTip="На уровень выше" AutomationProperties.Name="На уровень выше">
                             <Path Style="{StaticResource Icon}" Data="M4,10 L10,4 L16,10 M10,4 V17"/>
                         </Button>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Navigate" Margin="8,0,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Перейти" Margin="0,0,9,0"/>
-                                <Path Style="{StaticResource Icon}" Data="M3,10 H17 M11,4 L17,10 L11,16"/>
-                            </StackPanel>
+                        <Button Click="RefreshFolder" ToolTip="Обновить" AutomationProperties.Name="Обновить" Margin="0,0,12,0"
+                                Padding="10,7" Width="42" Foreground="{StaticResource Muted}">
+                            <Path Style="{StaticResource Icon}" Data="M17,8 A7.5,7.5 0 1 0 16,15 M12,8 H17 V3"/>
                         </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Navigate" Margin="10,1,0,1" Width="93" Content="Перейти"/>
                         <Grid>
-                            <TextBox x:Name="Location" Padding="40,7,10,7" AutomationProperties.Name="Путь к папке" KeyDown="LocationKey"/>
+                            <TextBox x:Name="Location" Padding="42,7,10,7" AutomationProperties.Name="Путь к папке" KeyDown="LocationKey"/>
+                            <TextBlock Text="Диски" Margin="45,0,0,0" VerticalAlignment="Center" Foreground="#8491A9" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=Location}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <Path Data="M1,2 H7 L9,4 H17 V15 H1 Z M1,7 H17" Stroke="{StaticResource Muted}" StrokeThickness="1.45" StrokeLineJoin="Round"
                                   VerticalAlignment="Center" HorizontalAlignment="Left" Margin="13,0" IsHitTestVisible="False"/>
                         </Grid>
                     </DockPanel>
-                    <Border Style="{StaticResource Card}" Padding="8">
+                    <Border Style="{StaticResource Card}" Padding="0">
                         <DockPanel>
-                            <Grid DockPanel.Dock="Top" Margin="15,8,15,14" TextElement.Foreground="{StaticResource Muted}" TextElement.FontSize="13" TextElement.FontWeight="SemiBold">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition/>
-                                    <ColumnDefinition Width="166"/>
-                                    <ColumnDefinition Width="102"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Имя"/>
-                                <TextBlock Grid.Column="1" Text="Тип"/>
-                                <TextBlock Grid.Column="2" Text="Размер" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Border DockPanel.Dock="Top" Height="1" Margin="5,0" Background="{StaticResource Line}"/>
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="5,0" Padding="10,11,10,5">
-                                <TextBlock x:Name="Summary" FontSize="13" Foreground="{StaticResource Muted}"/>
+                            <Border DockPanel.Dock="Top" Height="45" Background="#F8F9FC" CornerRadius="14,14,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0">
+                                <Grid VerticalAlignment="Center" TextElement.Foreground="{StaticResource Muted}" TextElement.FontSize="13" TextElement.FontWeight="SemiBold">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="148"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Название"/>
+                                    <TextBlock Grid.Column="1" Text="Тип"/>
+                                    <TextBlock Grid.Column="2" Text="Размер"/>
+                                </Grid>
                             </Border>
-                            <ListBox x:Name="Files" AutomationProperties.Name="Содержимое папки" KeyDown="FileKey">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                        <Setter Property="Padding" Value="14,10"/>
-                                        <EventSetter Event="MouseDoubleClick" Handler="EnterFolder"/>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="166"/>
-                                                <ColumnDefinition Width="102"/>
-                                            </Grid.ColumnDefinitions>
-                                            <DockPanel>
-                                                <Canvas Height="24" Width="36">
-                                                    <Path Fill="{Binding Color}" Data="{Binding Shape}"/>
-                                                    <Path Fill="#57FFFFFF" Data="{Binding Highlight}"/>
-                                                    <Path Stroke="White" StrokeThickness="1.6" Data="{Binding Detail}"/>
-                                                </Canvas>
-                                                <TextBlock Text="{Binding Entry.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry.Name}"
-                                                           FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                            </DockPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Kind}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Size}" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,0" Height="42" Background="#FAFBFD" CornerRadius="0,0,14,14">
+                                <Grid VerticalAlignment="Center" TextElement.FontSize="13">
+                                    <TextBlock x:Name="Summary" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock x:Name="SelectionCount" HorizontalAlignment="Right" Foreground="{StaticResource AccentInk}" FontWeight="SemiBold"/>
+                                </Grid>
+                            </Border>
+                            <Grid>
+                                <ListBox x:Name="Files" AutomationProperties.Name="Содержимое папки" KeyDown="FileKey" Padding="0" SelectionChanged="FileSelected">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource FileItem}">
+                                            <EventSetter Event="MouseDoubleClick" Handler="EnterFolder"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition/>
+                                                    <ColumnDefinition Width="148"/>
+                                                    <ColumnDefinition Width="100"/>
+                                                </Grid.ColumnDefinitions>
+                                                <DockPanel>
+                                                    <Canvas Height="24" Width="40">
+                                                        <Path Fill="{Binding Color}" Data="{Binding Shape}"/>
+                                                        <Path Data="{Binding Highlight}">
+                                                            <Path.Fill>
+                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                    <GradientStop Color="#82C4FF"/>
+                                                                    <GradientStop Offset="1" Color="#438AFF"/>
+                                                                </LinearGradientBrush>
+                                                            </Path.Fill>
+                                                        </Path>
+                                                    </Canvas>
+                                                    <TextBlock Text="{Binding Entry.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry.Name}" Foreground="{StaticResource Ink}"
+                                                               FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Kind}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Size}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock x:Name="EmptyFolder" Foreground="{StaticResource Muted}" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                <Button x:Name="RetryRoots" Content="Вернуться к дискам" Click="Roots" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Grid>
                         </DockPanel>
                     </Border>
                 </DockPanel>
-                <DockPanel x:Name="AccountsPane" Visibility="Collapsed">
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
-                        <Button DockPanel.Dock="Right" Content="＋  Добавить пользователя" Click="CreateUser" Style="{StaticResource Primary}" VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Text="Пользователи" Style="{StaticResource Title}"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.7*" MinWidth="203"/>
-                            <ColumnDefinition Width="1.6*"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Padding="7" Margin="0,0,16,0">
-                            <ListBox x:Name="Accounts" SelectionChanged="SelectUser" AutomationProperties.Name="Пользователи">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                        <Setter Property="Padding" Value="10,13"/>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <DockPanel>
-                                            <Border Width="34" Height="34" Background="#E5EAFF" CornerRadius="18" Margin="0,0,10,0">
-                                                <TextBlock Text="{Binding Login, Converter={StaticResource InitialConverter}}" Foreground="{StaticResource AccentInk}" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Login}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Login}"/>
-                                                <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Пользователь"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsAdmin}" Value="True">
-                                                                    <Setter Property="Text" Value="Администратор"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                <local:AccountsView x:Name="AccountsPane" Visibility="Collapsed"/>
+                <ScrollViewer x:Name="PasswordPane" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Смена пароля" Style="{StaticResource Title}"/>
+                        <Border Style="{StaticResource Card}" Width="460" Margin="0,24,0,0" HorizontalAlignment="Left">
+                            <StackPanel>
+                                <TextBlock Text="Текущий пароль" Style="{StaticResource Label}" Margin="0,0,0,7"/>
+                                <PasswordBox x:Name="Current" AutomationProperties.Name="Текущий пароль"/>
+                                <TextBlock Text="Новый пароль от 8 символов" Style="{StaticResource Label}" Margin="0,20,0,7"/>
+                                <PasswordBox x:Name="NewPassword" AutomationProperties.Name="Новый пароль"/>
+                                <TextBlock Text="Повторите пароль" Style="{StaticResource Label}" Margin="0,20,0,7"/>
+                                <PasswordBox x:Name="ConfirmPassword" AutomationProperties.Name="Повторите новый пароль"/>
+                                <Button x:Name="UpdatePassword" Content="Обновить пароль" Click="ChangePassword" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,20,0,0" IsDefault="True"/>
+                            </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="22">
-                            <local:AccountEditor x:Name="Editor" SaveRequested="SaveUser" DeleteRequested="DeleteUser"/>
-                        </Border>
-                    </Grid>
-                </DockPanel>
-                <StackPanel x:Name="PasswordPane" Visibility="Collapsed">
-                    <TextBlock Text="Смена пароля" Style="{StaticResource Title}"/>
-                    <Border Style="{StaticResource Card}" Width="400" Margin="0,22,0,0" HorizontalAlignment="Left">
-                        <StackPanel>
-                            <TextBlock Text="Текущий пароль" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                            <PasswordBox x:Name="Current" AutomationProperties.Name="Текущий пароль"/>
-                            <TextBlock Text="Новый пароль · от 8 символов" Style="{StaticResource Label}"/>
-                            <PasswordBox x:Name="NewPassword" AutomationProperties.Name="Новый пароль"/>
-                            <TextBlock Text="Повторите пароль" Style="{StaticResource Label}"/>
-                            <PasswordBox x:Name="ConfirmPassword" AutomationProperties.Name="Повторите новый пароль"/>
-                            <Button Content="Изменить пароль" Click="ChangePassword" Style="{StaticResource Primary}" Margin="0,22,0,0" IsDefault="True"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
         </DockPanel>
     </Grid>

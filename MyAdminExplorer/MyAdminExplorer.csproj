@@ -9,6 +9,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SentinelPath.WpfChecks" />
+    <Compile Include="../Shared/PreviewData.cs" Link="PreviewData.cs" />
     <ProjectReference Include="..\SentinelPath.Core\SentinelPath.Core.csproj" />
   </ItemGroup>
 </Project>

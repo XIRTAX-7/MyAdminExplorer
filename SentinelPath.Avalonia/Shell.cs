@@ -16,7 +16,7 @@ internal sealed partial class Shell : Window
     private string _path = "";
 
     private DesktopSession Session => _session ?? throw new InvalidOperationException("Демонстрация");
-    private string UserName => _demo ? "anna" : Session.Login;
+    private string UserName => _demo ? Preview.PreviewData.Login : Session.Login;
     private bool Administrator => _demo || Session.IsAdmin;
 
     internal Shell(string? output, DesktopSession? session = null)
